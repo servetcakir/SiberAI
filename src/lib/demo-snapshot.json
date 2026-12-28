@@ -1202,7 +1202,7 @@
  "incidents": [
   {
    "analysis": {
-    "analysis_id": "ANALYSIS:INC:sysmon:operational:11:decision-v2",
+    "analysis_id": "ANALYSIS:INC:sysmon:operational:11:decision-v3",
     "confidence": 0.97,
     "contributing_detection_ids": [
      "DET-CRED-002:{DE300000-0000-0000-0000-000000000008}",
@@ -1219,7 +1219,7 @@
      "DET-REG-003:sysmon:operational:18"
     ],
     "created_at": "2026-12-01T14:05:40Z",
-    "engine_version": "decision-v2",
+    "engine_version": "decision-v3",
     "evidence": [
      {
       "destination_ip": null,
@@ -2707,14 +2707,14 @@
   },
   {
    "analysis": {
-    "analysis_id": "ANALYSIS:INC:{DE300000-0000-0000-0000-000000000030}:decision-v2",
+    "analysis_id": "ANALYSIS:INC:{DE300000-0000-0000-0000-000000000030}:decision-v3",
     "confidence": 0.74,
     "contributing_detection_ids": [
      "DET-DNS-001:sysmon:operational:26",
      "DET-LOL-002:{DE300000-0000-0000-0000-000000000030}"
     ],
     "created_at": "2026-12-01T14:05:40Z",
-    "engine_version": "decision-v2",
+    "engine_version": "decision-v3",
     "evidence": [
      {
       "destination_ip": null,

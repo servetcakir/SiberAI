@@ -50,6 +50,23 @@ RULE_FAMILY_MAP: dict[str, str] = {
     "DET-REG-002": "persistence",
     "DET-REG-003": "defense_evasion",
     "DET-DNS-001": "lolbin",
+    "DET-CRED-003": "credential_access",
+    "DET-CRED-004": "credential_access",
+    "DET-TOOL-001": "attack_tool",
+    "DET-DEFENSE-004": "defense_evasion",
+    "DET-LOL-004": "lolbin",
+    "DET-LOL-005": "lolbin",
+    "DET-LOL-006": "lolbin",
+    "DET-PS-004": "powershell",
+    "DET-PERSIST-003": "persistence",
+    "DET-PERSIST-004": "persistence",
+    "DET-LATERAL-001": "lateral_movement",
+    "DET-WEB-001": "web_server",
+    "DET-FILE-003": "persistence",
+    "DET-FILE-004": "lateral_movement",
+    "DET-REG-004": "defense_evasion",
+    "DET-REG-005": "persistence",
+    "DET-REG-006": "persistence",
 }
 
 RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
@@ -68,6 +85,19 @@ RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
     "DET-REG-001": "has_persistence",
     "DET-REG-002": "has_persistence",
     "DET-REG-003": "has_security_control_impairment",
+    "DET-CRED-003": "has_credential_access",
+    "DET-CRED-004": "has_credential_access",
+    "DET-DEFENSE-004": "has_security_control_impairment",
+    "DET-LOL-004": "has_suspicious_lolbin",
+    "DET-LOL-005": "has_suspicious_lolbin",
+    "DET-LOL-006": "has_suspicious_lolbin",
+    "DET-PS-004": "has_encoded_powershell",
+    "DET-PERSIST-003": "has_persistence",
+    "DET-PERSIST-004": "has_persistence",
+    "DET-FILE-003": "has_persistence",
+    "DET-REG-004": "has_security_control_impairment",
+    "DET-REG-005": "has_persistence",
+    "DET-REG-006": "has_persistence",
 }
 
 

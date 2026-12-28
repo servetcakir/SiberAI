@@ -2,7 +2,7 @@
 
 import re
 
-from engine.detection.rules.common import detection, process_name
+from engine.detection.rules.common import SCRIPT_EXTENSION, SCRIPT_TOOL, detection, process_name
 from engine.detection.rules.office import OFFICE
 from engine.models.detection import Detection, Severity
 from engine.models.event import SecurityEvent
@@ -13,16 +13,30 @@ _PROGRAM_FILE = re.compile(
 )
 _STARTUP_FOLDER = re.compile(r"\\start menu\\programs\\startup\\[^\\]+$", re.IGNORECASE)
 _RUN_KEY = re.compile(r"\\microsoft\\windows\\currentversion\\run(?:once)?\\[^\\]+$", re.IGNORECASE)
-_SCRIPT_TOOL = re.compile(
-    r"\b(?:powershell|pwsh|cmd|mshta|wscript|cscript|rundll32|regsvr32|certutil|bitsadmin)(?:\.exe)?(?=$|[\s\"'])",
-    re.IGNORECASE,
-)
 _DEFENDER_SWITCH = re.compile(
     r"\\windows defender\\(?:.*\\)?"
     r"(?:disableantispyware|disableantivirus|disablerealtimemonitoring|disablebehaviormonitoring"
     r"|disableioavprotection|disablescriptscanning|disableonaccessprotection)$",
     re.IGNORECASE,
 )
+_SCRIPT_FILE = re.compile(rf"{SCRIPT_EXTENSION}$", re.IGNORECASE)
+# The System process creates a file here when another computer writes it through a shared folder.
+_SYSTEM_FOLDER_PROGRAM = re.compile(
+    r"^[a-z]:\\(?:windows|program files(?: \(x86\))?|programdata|inetpub)\\.*\.(?:exe|dll|aspx?|ashx|jsp|php)$",
+    re.IGNORECASE,
+)
+_LOGGING_VALUES_OFF = (
+    (re.compile(r"\\services\\eventlog\\start$", re.IGNORECASE), 4),
+    (re.compile(r"\\autologger\\eventlog-(?:security|system|application)\\start$", re.IGNORECASE), 0),
+    (re.compile(r"\\system\\audit\\processcreationincludecmdline_enabled$", re.IGNORECASE), 0),
+    (re.compile(r"\\scriptblocklogging\\enablescriptblocklogging$", re.IGNORECASE), 0),
+)
+# Windows stops writing event logs when this key exists, because it thinks it runs from a setup disk.
+_SETUP_MODE_KEY = re.compile(r"\\control\\minint(?:\\|$)", re.IGNORECASE)
+_LOG_FILE_VALUE = re.compile(r"\\services\\eventlog\\(security|system|application)\\file$", re.IGNORECASE)
+_LOGON_SCRIPT = re.compile(r"\\environment\\userinitmprlogonscript$", re.IGNORECASE)
+_SERVICE_PROGRAM = re.compile(r"\\services\\[^\\]+\\imagepath$", re.IGNORECASE)
+_NUMBER = re.compile(r"^(?:dword \((0x[0-9a-f]+)\)|(\d+))$", re.IGNORECASE)
 _ON = re.compile(r"^(?:dword \(0x0*1\)|1)$", re.IGNORECASE)
 _LOOKUP_TOOLS = frozenset({"mshta.exe", "wscript.exe", "cscript.exe", "regsvr32.exe", "rundll32.exe", "certutil.exe"})
 # Windows itself makes these tools contact Microsoft, for example to update its certificate list.
@@ -44,10 +58,27 @@ def detect_startup_folder_file(event: SecurityEvent) -> Detection | None:
     path = event.file_path or ""
     if not _STARTUP_FOLDER.search(path) or not _PROGRAM_FILE.search(path):
         return None
+    if _SCRIPT_FILE.search(path):
+        return detection(
+            event, "DET-FILE-003", "Script added to the Startup folder", Severity.HIGH, 80,
+            "A script in the Startup folder runs at every sign-in. Installers normally add a shortcut instead.",
+            ["T1547.001"], ("process", "file_path", "user"),
+        )
     return detection(
         event, "DET-FILE-002", "Program added to the Startup folder", Severity.MEDIUM, 70,
         "A file in the Startup folder runs at every sign-in. Some installers add shortcuts there too.",
         ["T1547.001"], ("process", "file_path", "user"),
+    )
+
+
+def detect_remotely_copied_program(event: SecurityEvent) -> Detection | None:
+    if process_name(event.process) != "system" or not _SYSTEM_FOLDER_PROGRAM.search(event.file_path or ""):
+        return None
+    return detection(
+        event, "DET-FILE-004", "Program copied in from another computer", Severity.HIGH, 75,
+        "Another computer wrote a program into a system folder through a shared folder. "
+        "Software deployment tools do this too, so check where it came from.",
+        ["T1021.002", "T1570"], ("process", "file_path", "user"),
     )
 
 
@@ -56,7 +87,7 @@ def detect_run_value(event: SecurityEvent) -> Detection | None:
 
     if not _RUN_KEY.search(event.registry_key or "") or not (event.registry_value or "").strip():
         return None
-    if _SCRIPT_TOOL.search(event.registry_value or ""):
+    if SCRIPT_TOOL.search(event.registry_value or ""):
         return detection(
             event, "DET-REG-002", "Run key set to start a script tool", Severity.HIGH, 84,
             "A registry Run value starts a script tool at every sign-in. Normal programs start themselves instead.",
@@ -76,6 +107,55 @@ def detect_defender_registry_switch(event: SecurityEvent) -> Detection | None:
         event, "DET-REG-003", "Windows Defender protection turned off in the registry", Severity.HIGH, 90,
         "A registry value that turns off a part of Windows Defender was switched on.",
         ["T1562.001"], ("process", "registry_key", "registry_value", "user"),
+    )
+
+
+def _number(value: str | None) -> int | None:
+    match = _NUMBER.search((value or "").strip())
+    if match is None:
+        return None
+    return int(match[1], 16) if match[1] else int(match[2])
+
+
+def _logging_impaired(event: SecurityEvent) -> bool:
+    key = event.registry_key or ""
+    if _SETUP_MODE_KEY.search(key):
+        return True
+    log = _LOG_FILE_VALUE.search(key)
+    if log is not None:
+        # Moving a log to another drive is normal. Giving it another name hides it.
+        return process_name(event.registry_value) not in {"", f"{log[1].casefold()}.evtx"}
+    number = _number(event.registry_value)
+    return any(number == off and pattern.search(key) for pattern, off in _LOGGING_VALUES_OFF)
+
+
+def detect_logging_registry_change(event: SecurityEvent) -> Detection | None:
+    if not _logging_impaired(event):
+        return None
+    return detection(
+        event, "DET-REG-004", "Windows logging turned off or redirected in the registry", Severity.HIGH, 86,
+        "A registry change stops Windows from recording events, or sends a log to a file with another name.",
+        ["T1562.002"], ("process", "registry_key", "registry_value", "user"),
+    )
+
+
+def detect_logon_script_value(event: SecurityEvent) -> Detection | None:
+    if not _LOGON_SCRIPT.search(event.registry_key or "") or not (event.registry_value or "").strip():
+        return None
+    return detection(
+        event, "DET-REG-005", "Logon script set in the registry", Severity.HIGH, 80,
+        "A registry value makes Windows run a script whenever this user signs in.",
+        ["T1037.001"], ("process", "registry_key", "registry_value", "user"),
+    )
+
+
+def detect_service_script_value(event: SecurityEvent) -> Detection | None:
+    if not _SERVICE_PROGRAM.search(event.registry_key or "") or not SCRIPT_TOOL.search(event.registry_value or ""):
+        return None
+    return detection(
+        event, "DET-REG-006", "Service set to start a script tool", Severity.HIGH, 84,
+        "A Windows service was set to start a script tool instead of its own program.",
+        ["T1543.003"], ("process", "registry_key", "registry_value", "user"),
     )
 
 

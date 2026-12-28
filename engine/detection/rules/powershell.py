@@ -32,6 +32,10 @@ _DOWNLOAD = re.compile(
     r"\.download(?:string|data|file)\b|\b(?:invoke-webrequest|invoke-restmethod|iwr|irm|start-bitstransfer)\b",
     re.IGNORECASE,
 )
+_UNPACK = re.compile(r"\bfrombase64string\b", re.IGNORECASE)
+_RUN_UNPACKED = re.compile(
+    r"\b(?:deflatestream|gzipstream|invoke-expression|iex)\b|\bassembly\]::load\b", re.IGNORECASE
+)
 _EXECUTE = re.compile(r"\b(?:invoke-expression|iex)\b", re.IGNORECASE)
 
 
@@ -105,4 +109,15 @@ def detect_download_and_run(event: SecurityEvent) -> Detection | None:
         event, "DET-PS-003", "PowerShell downloaded and ran a script", Severity.MEDIUM, 74,
         "PowerShell fetched remote content and passed it to Invoke-Expression. Some installers do this too.",
         ["T1059.001", "T1105"], ("process", "parent_process", "command_line"),
+    )
+
+
+def detect_unpacked_code(event: SecurityEvent) -> Detection | None:
+    text = powershell_text(event)
+    if not is_powershell(event) or not _UNPACK.search(text) or not _RUN_UNPACKED.search(text):
+        return None
+    return detection(
+        event, "DET-PS-004", "PowerShell unpacked and ran hidden code", Severity.HIGH, 84,
+        "The command holds code packed as text, unpacks it in memory and runs it, so no script file is left behind.",
+        ["T1059.001", "T1027"], ("process", "parent_process", "command_line"),
     )

@@ -6,6 +6,15 @@ from engine.models.detection import Detection, Severity
 from engine.models.event import SecurityEvent
 
 
+# Built-in tools that run scripts or commands. A service, task or Run value rarely needs to start one.
+SCRIPT_TOOL = re.compile(
+    r"\b(?:powershell|pwsh|cmd|mshta|wscript|cscript|rundll32|regsvr32|certutil|bitsadmin)(?:\.exe)?(?=$|[\s\"'])",
+    re.IGNORECASE,
+)
+REMOTE_ADDRESS = re.compile(r"(?:https?|ftp)://", re.IGNORECASE)
+SCRIPT_EXTENSION = r"\.(?:bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta)"
+
+
 def process_name(value: str | None) -> str:
     return PureWindowsPath(value or "").name.casefold()
 

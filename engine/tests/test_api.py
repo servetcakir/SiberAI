@@ -168,7 +168,7 @@ class ApiTests(unittest.TestCase):
         body = response.json()
         self.assertEqual(body["incident_id"], incident_id)
         self.assertEqual(body["verdict"], "suspicious")
-        self.assertEqual(body["engine_version"], "decision-v2")
+        self.assertEqual(body["engine_version"], "decision-v3")
         self.assertEqual(body["reason_codes"], ["encoded_powershell"])
         self.assertEqual(body["evidence"][0]["rule_id"], "DET-PS-001")
 

@@ -14,7 +14,7 @@ from engine.models.detection import Severity
 from engine.models.incident import Incident
 
 
-DECISION_ENGINE_VERSION = "decision-v2"
+DECISION_ENGINE_VERSION = "decision-v3"
 
 
 class EventLike(Protocol):
@@ -56,6 +56,23 @@ _RULE_REASONS = {
     "DET-REG-002": ReasonCode.PERSISTENCE_BEHAVIOR,
     "DET-REG-003": ReasonCode.SECURITY_CONTROL_IMPAIRMENT,
     "DET-DNS-001": ReasonCode.SCRIPT_TOOL_LOOKUP,
+    "DET-CRED-003": ReasonCode.CREDENTIAL_ACCESS_INDICATOR,
+    "DET-CRED-004": ReasonCode.CREDENTIAL_ACCESS_INDICATOR,
+    "DET-TOOL-001": ReasonCode.KNOWN_ATTACK_TOOL,
+    "DET-DEFENSE-004": ReasonCode.SECURITY_CONTROL_IMPAIRMENT,
+    "DET-LOL-004": ReasonCode.SUSPICIOUS_LOLBIN,
+    "DET-LOL-005": ReasonCode.SUSPICIOUS_LOLBIN,
+    "DET-LOL-006": ReasonCode.SUSPICIOUS_LOLBIN,
+    "DET-PS-004": ReasonCode.ENCODED_POWERSHELL,
+    "DET-PERSIST-003": ReasonCode.PERSISTENCE_BEHAVIOR,
+    "DET-PERSIST-004": ReasonCode.PERSISTENCE_BEHAVIOR,
+    "DET-LATERAL-001": ReasonCode.LATERAL_MOVEMENT,
+    "DET-WEB-001": ReasonCode.WEB_SERVER_COMMAND,
+    "DET-FILE-003": ReasonCode.PERSISTENCE_BEHAVIOR,
+    "DET-FILE-004": ReasonCode.LATERAL_MOVEMENT,
+    "DET-REG-004": ReasonCode.SECURITY_CONTROL_IMPAIRMENT,
+    "DET-REG-005": ReasonCode.PERSISTENCE_BEHAVIOR,
+    "DET-REG-006": ReasonCode.PERSISTENCE_BEHAVIOR,
 }
 _BEHAVIOR_FAMILY = {
     ReasonCode.ENCODED_POWERSHELL: "powershell",
@@ -71,6 +88,9 @@ _BEHAVIOR_FAMILY = {
     ReasonCode.RECOVERY_INHIBITED: "impact",
     ReasonCode.OFFICE_CREATED_PROGRAM: "office",
     ReasonCode.SCRIPT_TOOL_LOOKUP: "lolbin",
+    ReasonCode.KNOWN_ATTACK_TOOL: "attack_tool",
+    ReasonCode.WEB_SERVER_COMMAND: "web_server",
+    ReasonCode.LATERAL_MOVEMENT: "lateral_movement",
 }
 _SEVERITY_RANK = {Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 
@@ -152,10 +172,10 @@ def _recommended_actions(
         ReasonCode.ENCODED_POWERSHELL, ReasonCode.EVASIVE_POWERSHELL_OPTIONS,
         ReasonCode.SUSPICIOUS_LOLBIN, ReasonCode.PERSISTENCE_BEHAVIOR,
         ReasonCode.SECURITY_CONTROL_IMPAIRMENT, ReasonCode.REMOTE_SCRIPT_EXECUTION,
-        ReasonCode.RENAMED_SYSTEM_TOOL,
+        ReasonCode.RENAMED_SYSTEM_TOOL, ReasonCode.KNOWN_ATTACK_TOOL,
     }:
         actions.add(RecommendedAction.INSPECT_COMMAND_LINE)
-    if ReasonCode.OFFICE_SPAWNED_INTERPRETER in reasons:
+    if reasons & {ReasonCode.OFFICE_SPAWNED_INTERPRETER, ReasonCode.WEB_SERVER_COMMAND}:
         actions.add(RecommendedAction.INSPECT_PARENT_PROCESS)
     if ReasonCode.CORRELATED_NETWORK_ACTIVITY in reasons:
         actions.update({RecommendedAction.REVIEW_NETWORK_ACTIVITY, RecommendedAction.INVESTIGATE_DESTINATION})
@@ -165,8 +185,10 @@ def _recommended_actions(
         actions.update({RecommendedAction.REVIEW_USER_ACTIVITY, RecommendedAction.COLLECT_FORENSIC_EVIDENCE, RecommendedAction.RESET_CREDENTIALS})
     if ReasonCode.SECURITY_CONTROL_IMPAIRMENT in reasons:
         actions.add(RecommendedAction.VERIFY_SECURITY_CONTROLS)
-    if ReasonCode.OFFICE_CREATED_PROGRAM in reasons:
+    if reasons & {ReasonCode.OFFICE_CREATED_PROGRAM, ReasonCode.LATERAL_MOVEMENT, ReasonCode.WEB_SERVER_COMMAND}:
         actions.add(RecommendedAction.INSPECT_RELATED_FILE)
+    if reasons & {ReasonCode.KNOWN_ATTACK_TOOL, ReasonCode.LATERAL_MOVEMENT}:
+        actions.add(RecommendedAction.REVIEW_USER_ACTIVITY)
     if ReasonCode.SCRIPT_TOOL_LOOKUP in reasons:
         actions.add(RecommendedAction.INVESTIGATE_DESTINATION)
     if ReasonCode.EVENT_LOG_CLEARED in reasons:

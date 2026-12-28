@@ -79,7 +79,7 @@ CASES = {
          file("WINWORD.EXE", r"C:\t\setup.exe.tmp"), file("chrome.exe", r"C:\Users\a\Downloads\setup.exe")],
     ),
     "DET-FILE-002": (
-        [file("a.exe", STARTUP + "a.lnk"), file("explorer.exe", STARTUP + "run.vbs"),
+        [file("a.exe", STARTUP + "a.lnk"), file("explorer.exe", STARTUP + "run.scr"),
          file("a.exe", r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\a.exe")],
         [file("explorer.exe", STARTUP + "desktop.ini"), file("a.exe", r"C:\Startup\a.exe")],
     ),

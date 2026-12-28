@@ -107,10 +107,24 @@ class MlFeatureTests(unittest.TestCase):
             "DET-LOL-001": "has_suspicious_lolbin",
             "DET-LOL-002": "has_suspicious_lolbin",
             "DET-LOL-003": "has_suspicious_lolbin",
+            "DET-CRED-003": "has_credential_access",
+            "DET-CRED-004": "has_credential_access",
+            "DET-DEFENSE-004": "has_security_control_impairment",
+            "DET-REG-004": "has_security_control_impairment",
+            "DET-LOL-004": "has_suspicious_lolbin",
+            "DET-LOL-005": "has_suspicious_lolbin",
+            "DET-LOL-006": "has_suspicious_lolbin",
+            "DET-PS-004": "has_encoded_powershell",
+            "DET-PERSIST-003": "has_persistence",
+            "DET-PERSIST-004": "has_persistence",
+            "DET-FILE-003": "has_persistence",
+            "DET-REG-005": "has_persistence",
+            "DET-REG-006": "has_persistence",
         }
         self.assertEqual(RULE_BEHAVIOR_FEATURE_MAP, expected)
         self.assertEqual(set(RULE_FAMILY_MAP) - set(expected), {
             "DET-PS-003", "DET-DEFENSE-002", "DET-DEFENSE-003", "DET-IMPACT-001", "DET-FILE-001", "DET-DNS-001",
+            "DET-TOOL-001", "DET-WEB-001", "DET-LATERAL-001", "DET-FILE-004",
         })  # Schema v1 has no flag for these yet.
         for rule_id, feature_name in expected.items():
             with self.subTest(rule_id=rule_id):
