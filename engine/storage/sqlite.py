@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from engine.ingestion.sysmon import known_text
 from engine.models.detection import Detection, Severity
 from engine.models.event import SecurityEvent
 from engine.models.incident import Incident, IncidentStatus
@@ -39,6 +40,8 @@ class StoredEvent:
     initiated: bool | None
     source_hostname: str | None
     destination_hostname: str | None
+    parent_process_guid: str | None
+    original_file_name: str | None
     raw: dict[str, Any] | None
     created_at: datetime
 
@@ -61,6 +64,38 @@ class StoredDetection:
 
 
 @dataclass(slots=True)
+class RuleCount:
+    rule_id: str
+    title: str
+    severity: Severity
+    count: int
+
+
+@dataclass(slots=True)
+class StorageSummary:
+    events: int
+    detections: int
+    open_incidents: int
+    hosts: int
+    last_event_at: datetime | None
+    detections_by_severity: dict[Severity, int]
+    top_rules: list[RuleCount]
+
+
+@dataclass(slots=True)
+class EventLink:
+    """The fields needed to place one event in a process tree."""
+
+    event_id: str
+    category: str
+    process: str | None
+    process_guid: str | None
+    parent_process: str | None
+    parent_process_guid: str | None
+    detected: bool
+
+
+@dataclass(slots=True)
 class IncidentDetail:
     incident: Incident
     events: list[StoredEvent]
@@ -75,7 +110,8 @@ class SQLiteStorage:
         if self.database != ":memory:":
             Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         try:
-            self._connection = sqlite3.connect(self.database)
+            # The API opens, uses and closes a connection in turn, but not always on the same thread.
+            self._connection = sqlite3.connect(self.database, check_same_thread=False)
             self._connection.row_factory = sqlite3.Row
             self._connection.execute("PRAGMA foreign_keys = ON")
             self.initialize()
@@ -193,10 +229,30 @@ class SQLiteStorage:
             "initiated": "INTEGER",
             "source_hostname": "TEXT",
             "destination_hostname": "TEXT",
+            "parent_process_guid": "TEXT",
+            "original_file_name": "TEXT",
         }
         for column, column_type in additions.items():
             if column not in existing:
                 self._connection.execute(f"ALTER TABLE events ADD COLUMN {column} {column_type}")
+        if "parent_process_guid" not in existing:
+            self._fill_parent_process_guids()
+        for column in ("process_guid", "parent_process_guid"):
+            self._connection.execute(f"CREATE INDEX IF NOT EXISTS idx_events_{column} ON events({column})")
+
+    def _fill_parent_process_guids(self) -> None:
+        """Read the parent of events saved before the column existed from their raw data."""
+
+        rows = self._connection.execute(
+            "SELECT event_id, raw_json FROM events WHERE category = 'process_creation'"
+        ).fetchall()
+        for row in rows:
+            raw = json.loads(row["raw_json"] or "null")
+            if isinstance(raw, dict):
+                self._connection.execute(
+                    "UPDATE events SET parent_process_guid = ?, original_file_name = ? WHERE event_id = ?",
+                    (known_text(raw, "ParentProcessGuid"), known_text(raw, "OriginalFileName"), row["event_id"]),
+                )
 
     def store_event(self, event: SecurityEvent, record_id: int | None = None) -> bool:
         created_at = _utc_now_text()
@@ -210,6 +266,7 @@ class SQLiteStorage:
             event.destination_port, event.protocol,
             int(event.initiated) if event.initiated is not None else None,
             event.source_hostname, event.destination_hostname,
+            event.parent_process_guid, event.original_file_name,
             json.dumps(event.raw, sort_keys=True), created_at,
         )
         return self._insert(
@@ -217,8 +274,9 @@ class SQLiteStorage:
                 event_id, record_id, timestamp, source_type, category, host, user,
                 process, parent_process, command_line, source_ip, destination_ip,
                 process_guid, process_id, source_port, destination_port, protocol,
-                initiated, source_hostname, destination_hostname, raw_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                initiated, source_hostname, destination_hostname, parent_process_guid,
+                original_file_name, raw_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             values,
             "event",
         )
@@ -237,6 +295,32 @@ class SQLiteStorage:
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             values,
             "detection",
+        )
+
+    def summary(self) -> StorageSummary:
+        totals = self._query(
+            """SELECT (SELECT count(*) FROM events) AS events,
+                      (SELECT count(*) FROM detections) AS detections,
+                      (SELECT count(*) FROM incidents WHERE status = ?) AS open_incidents,
+                      (SELECT count(DISTINCT lower(host)) FROM events) AS hosts,
+                      (SELECT max(timestamp) FROM events) AS last_event_at""",
+            (IncidentStatus.OPEN.value,),
+        )[0]
+        severities = {row["severity"]: row["total"] for row in self._query(
+            "SELECT severity, count(*) AS total FROM detections GROUP BY severity", ()
+        )}
+        rules = self._query(
+            """SELECT rule_id, title, severity, count(*) AS total FROM detections
+               GROUP BY rule_id ORDER BY total DESC, rule_id ASC LIMIT 6""", ()
+        )
+        return StorageSummary(
+            events=totals["events"], detections=totals["detections"],
+            open_incidents=totals["open_incidents"], hosts=totals["hosts"],
+            last_event_at=_parse_datetime(totals["last_event_at"]) if totals["last_event_at"] else None,
+            detections_by_severity={item: severities.get(item.value, 0) for item in Severity},
+            top_rules=[
+                RuleCount(row["rule_id"], row["title"], Severity(row["severity"]), row["total"]) for row in rules
+            ],
         )
 
     def recent_events(self, limit: int = 20) -> list[StoredEvent]:
@@ -354,33 +438,53 @@ class SQLiteStorage:
             detections=[_stored_detection(row) for row in detection_rows],
         )
 
-    def find_open_incident(
-        self, process_guid: str, host: str | None, timestamp: datetime,
-        window_seconds: int,
-    ) -> Incident | None:
+    def open_incidents_near(
+        self, host: str | None, timestamp: datetime, window_seconds: int,
+    ) -> list[Incident]:
+        """Open incidents on a host whose first event is within the time window, newest first."""
+
         rows = self._query(
             """SELECT i.* FROM incidents i JOIN events p ON p.event_id = i.primary_event_id
-               WHERE i.status = ? AND i.process_guid = ?
+               WHERE i.status = ?
                  AND (i.host IS NULL OR ? IS NULL OR lower(i.host) = lower(?))
                  AND abs(strftime('%s', p.timestamp) - strftime('%s', ?)) <= ?
-               ORDER BY i.updated_at DESC LIMIT 1""",
-            (IncidentStatus.OPEN.value, process_guid, host, host, _utc_text(timestamp), window_seconds),
+               ORDER BY i.updated_at DESC""",
+            (IncidentStatus.OPEN.value, host, host, _utc_text(timestamp), window_seconds),
         )
-        return self._stored_incident(rows[0]) if rows else None
+        return [self._stored_incident(row) for row in rows]
 
-    def related_events(
-        self, process_guid: str, host: str | None, timestamp: datetime,
-        window_seconds: int, limit: int = 100,
-    ) -> list[StoredEvent]:
-        _validate_limit(limit)
+    def incident_links(self, incident_id: str) -> list[EventLink]:
         rows = self._query(
-            """SELECT * FROM events WHERE process_guid = ?
-                 AND (host IS NULL OR ? IS NULL OR lower(host) = lower(?))
-                 AND abs(strftime('%s', timestamp) - strftime('%s', ?)) <= ?
-               ORDER BY timestamp ASC, record_id ASC LIMIT ?""",
-            (process_guid, host, host, _utc_text(timestamp), window_seconds, limit),
+            f"""SELECT {_LINK_COLUMNS} FROM events e
+                JOIN incident_events ie ON ie.event_id = e.event_id
+                WHERE ie.incident_id = ? ORDER BY e.timestamp ASC, e.record_id ASC""",
+            (incident_id,),
         )
-        return [_stored_event(row) for row in rows]
+        return [_event_link(row) for row in rows]
+
+    def links_for_process(
+        self, process_guid: str, host: str | None, timestamp: datetime, window_seconds: int,
+    ) -> list[EventLink]:
+        """Events of one process and of its direct children, within the time window."""
+
+        rows = self._query(
+            f"""SELECT {_LINK_COLUMNS} FROM events e
+                WHERE (e.process_guid = ? OR e.parent_process_guid = ?)
+                  AND (e.host IS NULL OR ? IS NULL OR lower(e.host) = lower(?))
+                  AND abs(strftime('%s', e.timestamp) - strftime('%s', ?)) <= ?
+                ORDER BY e.timestamp ASC, e.record_id ASC""",
+            (process_guid, process_guid, host, host, _utc_text(timestamp), window_seconds),
+        )
+        return [_event_link(row) for row in rows]
+
+    def process_creation(self, process_guid: str, host: str | None) -> EventLink | None:
+        rows = self._query(
+            f"""SELECT {_LINK_COLUMNS} FROM events e
+                WHERE e.process_guid = ? AND e.category = 'process_creation'
+                  AND (e.host IS NULL OR ? IS NULL OR lower(e.host) = lower(?)) LIMIT 1""",
+            (process_guid, host, host),
+        )
+        return _event_link(rows[0]) if rows else None
 
     def _stored_incident(self, row: sqlite3.Row) -> Incident:
         event_ids = [item[0] for item in self._query(
@@ -461,6 +565,19 @@ class SQLiteStorage:
             raise StorageError(f"Unable to query SQLite database: {error}") from error
 
 
+_LINK_COLUMNS = """e.event_id, e.category, e.process, e.process_guid, e.parent_process,
+    e.parent_process_guid,
+    EXISTS (SELECT 1 FROM detections d WHERE d.event_id = e.event_id) AS detected"""
+
+
+def _event_link(row: sqlite3.Row) -> EventLink:
+    return EventLink(
+        event_id=row["event_id"], category=row["category"], process=row["process"],
+        process_guid=row["process_guid"], parent_process=row["parent_process"],
+        parent_process_guid=row["parent_process_guid"], detected=bool(row["detected"]),
+    )
+
+
 def _utc_text(value: datetime) -> str:
     if value.tzinfo is None:
         raise ValueError("stored timestamps must be timezone-aware")
@@ -501,6 +618,7 @@ def _stored_event(row: sqlite3.Row) -> StoredEvent:
         destination_port=row["destination_port"], protocol=row["protocol"],
         initiated=bool(row["initiated"]) if row["initiated"] is not None else None,
         source_hostname=row["source_hostname"], destination_hostname=row["destination_hostname"],
+        parent_process_guid=row["parent_process_guid"], original_file_name=row["original_file_name"],
         raw=json.loads(row["raw_json"]),
         created_at=_parse_datetime(row["created_at"]),
     )

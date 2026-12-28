@@ -64,8 +64,7 @@ class SysmonXmlTests(unittest.TestCase):
 
         detections = detect(event)
 
-        self.assertEqual(len(detections), 1)
-        self.assertEqual(detections[0].rule_id, "DET-PS-001")
+        self.assertEqual([item.rule_id for item in detections], ["DET-PS-001", "DET-OFFICE-001"])
 
     def test_ordinary_powershell_xml_produces_no_detection(self) -> None:
         event = normalize_process_create(

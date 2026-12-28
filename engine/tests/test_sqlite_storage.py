@@ -1,5 +1,6 @@
 import sqlite3
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timezone
 from tempfile import TemporaryDirectory
@@ -30,6 +31,11 @@ class SQLiteStorageTests(unittest.TestCase):
         return normalize_process_create(
             parse_process_create_xml(sysmon_xml(record_id=record_id, command_line=command_line))
         )
+
+    def test_connection_can_be_used_from_another_thread(self) -> None:
+        # The API can open a connection on one thread and query it on another.
+        with ThreadPoolExecutor(1) as pool:
+            self.assertEqual(pool.submit(self.storage.recent_events, 1).result(), [])
 
     def test_schema_initialization(self) -> None:
         connection = sqlite3.connect(self.database)

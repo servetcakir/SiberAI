@@ -127,11 +127,11 @@ class SysmonWatchTests(unittest.TestCase):
             self.assertEqual(len(results), 1)
             self.assertEqual(len(storage.recent_events()), 1)
             self.assertEqual(storage.recent_events()[0].record_id, 101)
-            self.assertEqual(storage.recent_detections()[0].rule_id, "DET-PS-001")
+            self.assertEqual({item.rule_id for item in storage.recent_detections()}, {"DET-PS-001", "DET-OFFICE-001"})
             self.assertEqual(len(storage.recent_incidents()), 1)
             self.assertTrue(results[0].correlation.created)
             self.assertIsNotNone(results[0].analysis)
-            self.assertEqual(results[0].analysis.verdict.value, "suspicious")
+            self.assertEqual(results[0].analysis.verdict.value, "likely_malicious")
             self.assertIsNotNone(storage.get_analysis(results[0].correlation.incident.incident_id))
 
     def test_watch_persists_ordinary_event_without_detection(self) -> None:
@@ -171,7 +171,8 @@ class SysmonWatchTests(unittest.TestCase):
             .replace("2026-08-12 20:01:02.123", "2026-08-12 19:33:02.123")
             .replace("<Computer>ServoPC</Computer>", "<Computer>WS-FIN-042.siberai.local</Computer>")
         )
-        batches = [[sysmon_xml(record_id=101)], [matching_network]]
+        from_desktop = sysmon_xml(record_id=101).replace("WINWORD.EXE", "explorer.exe")
+        batches = [[from_desktop], [matching_network]]
         with TemporaryDirectory() as directory, SQLiteStorage(Path(directory) / "watch.db") as storage:
             watch = SysmonWatch(
                 recent_collector=lambda **kwargs: [sysmon_xml(record_id=100)],

@@ -82,8 +82,7 @@ class SysmonNormalizerTests(unittest.TestCase):
 
         detections = detect(event)
 
-        self.assertEqual(len(detections), 1)
-        self.assertEqual(detections[0].rule_id, "DET-PS-001")
+        self.assertEqual([item.rule_id for item in detections], ["DET-PS-001", "DET-OFFICE-001"])
         self.assertEqual(detections[0].event_id, event.event_id)
 
     def test_normalized_ordinary_powershell_does_not_trigger(self) -> None:

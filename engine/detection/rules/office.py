@@ -1,18 +1,20 @@
 import re
 
-from engine.detection.rules.common import detection, has_switch, process_name
+from engine.detection.rules.common import detection, has_switch, process_name, program_names
+from engine.detection.rules.powershell import POWERSHELL, runs_command_or_file
 from engine.models.detection import Detection, Severity
 from engine.models.event import SecurityEvent
 
 
-_OFFICE = {"winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe"}
-_INTERPRETERS = {"powershell.exe", "pwsh.exe", "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe"}
+_OFFICE = {"winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe", "onenote.exe", "msaccess.exe", "mspub.exe"}
+_INTERPRETERS = {*POWERSHELL, "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe"}
 _SCRIPT_FILE = re.compile(r"\.(?:ps1|vbs|vbe|js|jse|wsf|hta)(?:[\s\"']|$)", re.IGNORECASE)
 
 
-def _has_interpreter_execution(process: str, command_line: str) -> bool:
-    if process in {"powershell.exe", "pwsh.exe"}:
-        return has_switch(command_line, "file", "f") and _SCRIPT_FILE.search(command_line) is not None
+def _has_interpreter_execution(process: str, event: SecurityEvent) -> bool:
+    command_line = event.command_line or ""
+    if process in POWERSHELL:
+        return runs_command_or_file(event)
     if process == "cmd.exe":
         return has_switch(command_line, "c", "k")
     if process in {"wscript.exe", "cscript.exe", "mshta.exe"}:
@@ -21,12 +23,8 @@ def _has_interpreter_execution(process: str, command_line: str) -> bool:
 
 
 def detect_office_shell(event: SecurityEvent) -> Detection | None:
-    process = process_name(event.process)
-    command_line = event.command_line or ""
-    if (
-        process_name(event.parent_process) not in _OFFICE
-        or process not in _INTERPRETERS
-        or not _has_interpreter_execution(process, command_line)
+    if process_name(event.parent_process) not in _OFFICE or not any(
+        _has_interpreter_execution(name, event) for name in program_names(event) & _INTERPRETERS
     ):
         return None
     return detection(

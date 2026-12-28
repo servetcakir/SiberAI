@@ -49,7 +49,10 @@ class CorrelationTests(unittest.TestCase):
     def test_high_and_critical_create_incidents_but_medium_does_not(self) -> None:
         for severity, creates in ((Severity.HIGH, True), (Severity.CRITICAL, True), (Severity.MEDIUM, False)):
             with self.subTest(severity=severity):
-                event = self.process_event(event_id=f"event-{severity.value}", guid=f"{{{severity.value}}}")
+                event = replace(
+                    self.process_event(event_id=f"event-{severity.value}", guid=f"{{{severity.value}}}"),
+                    parent_process_guid=f"{{parent-{severity.value}}}",
+                )
                 result = self.persist_and_correlate(event, [self.detection(event.event_id, severity, 80)])
                 self.assertEqual(result.incident is not None, creates)
 

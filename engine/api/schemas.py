@@ -39,6 +39,8 @@ class EventResponse(ApiModel):
     initiated: bool | None
     source_hostname: str | None
     destination_hostname: str | None
+    parent_process_guid: str | None
+    original_file_name: str | None
 
 
 class DetectionResponse(ApiModel):
@@ -75,11 +77,42 @@ class IncidentResponse(ApiModel):
     updated_at: datetime
     event_count: int
     detection_count: int
+    verdict: Verdict | None = None
+
+
+class ProcessNodeResponse(ApiModel):
+    process_guid: str
+    depth: int
+    process: str | None
+    in_incident: bool
+    event_id: str | None
+    timestamp: datetime | None
+    command_line: str | None
+    detections: list[DetectionResponse]
+    connections: list[EventResponse]
 
 
 class IncidentDetailResponse(IncidentResponse):
     events: list[EventResponse]
     detections: list[DetectionResponse]
+    process_tree: list[ProcessNodeResponse]
+
+
+class RuleCountResponse(ApiModel):
+    rule_id: str
+    title: str
+    severity: Severity
+    count: int
+
+
+class SummaryResponse(ApiModel):
+    events: int
+    detections: int
+    open_incidents: int
+    hosts: int
+    last_event_at: datetime | None
+    detections_by_severity: dict[Severity, int]
+    top_rules: list[RuleCountResponse]
 
 
 class AnalysisEvidenceResponse(ApiModel):

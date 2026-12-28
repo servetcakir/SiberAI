@@ -1,6 +1,8 @@
 import argparse
 import time
+from pathlib import Path
 
+from engine.demo import run_demo
 from engine.detection.engine import detect
 from engine.ingestion.sysmon import normalize_sysmon_event
 from engine.ingestion.sysmon_xml import SysmonXmlError, parse_sysmon_xml
@@ -104,8 +106,17 @@ def main() -> int:
     parser.add_argument("--watch", action="store_true", help="Watch for new supported Sysmon events")
     parser.add_argument("--interval", type=_positive_interval, default=1.0, help="Watch polling interval in seconds (default: 1)")
     parser.add_argument("--recent", action="store_true", help="Show recent persisted detections")
-    parser.add_argument("--database", default="data/siberai.db", help="SQLite database path (default: data/siberai.db)")
+    parser.add_argument("--demo", action="store_true", help="Replay a made-up attack. Works on any system")
+    parser.add_argument("--database", help="SQLite database path (default: data/siberai.db, or data/demo.db with --demo)")
     args = parser.parse_args()
+
+    if args.demo:
+        try:
+            run_demo(Path(args.database) if args.database else None)
+        except (OSError, StorageError) as error:
+            parser.exit(1, f"SiberAI demo error: {error}\n")
+        return 0
+    args.database = args.database or "data/siberai.db"
 
     if args.recent:
         try:

@@ -10,6 +10,25 @@ def process_name(value: str | None) -> str:
     return PureWindowsPath(value or "").name.casefold()
 
 
+# Names Windows files carry inside them when they differ from the usual file name.
+_ORIGINAL_NAMES = {"pwsh.dll": "pwsh.exe", "procdump": "procdump.exe"}
+
+
+def original_name(event: SecurityEvent) -> str:
+    """The name built into the program file. It survives renaming the file."""
+
+    name = process_name(event.original_file_name)
+    return _ORIGINAL_NAMES.get(name, name)
+
+
+def program_names(event: SecurityEvent) -> set[str]:
+    return {name for name in (process_name(event.process), original_name(event)) if name}
+
+
+def is_program(event: SecurityEvent, *names: str) -> bool:
+    return not program_names(event).isdisjoint(names)
+
+
 def has_switch(command_line: str, *switches: str) -> bool:
     alternatives = "|".join(re.escape(switch) for switch in switches)
     return re.search(rf"(?<![\w-])[-/](?:{alternatives})(?=$|[\s:=])", command_line, re.IGNORECASE) is not None
@@ -17,6 +36,13 @@ def has_switch(command_line: str, *switches: str) -> bool:
 
 def has_word(command_line: str, word: str) -> bool:
     return re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", command_line, re.IGNORECASE) is not None
+
+
+def contains_in_order(text: str, first: re.Pattern[str], then: re.Pattern[str]) -> bool:
+    """Check for two parts in order. One pattern joined by ".*" gets very slow on long input."""
+
+    start = first.search(text)
+    return start is not None and then.search(text, start.end()) is not None
 
 
 def evidence(event: SecurityEvent, *fields: str) -> dict[str, Any]:
@@ -32,6 +58,7 @@ def detection(
     description: str,
     mitre_techniques: list[str],
     evidence_fields: tuple[str, ...],
+    extra_evidence: dict[str, Any] | None = None,
 ) -> Detection:
     return Detection(
         detection_id=f"{rule_id}:{event.event_id}",
@@ -42,5 +69,5 @@ def detection(
         risk_score=risk_score,
         description=description,
         mitre_techniques=mitre_techniques,
-        evidence=evidence(event, *evidence_fields),
+        evidence={**evidence(event, *evidence_fields), **(extra_evidence or {})},
     )

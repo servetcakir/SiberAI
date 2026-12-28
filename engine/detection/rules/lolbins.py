@@ -1,6 +1,6 @@
 import re
 
-from engine.detection.rules.common import detection, has_switch, process_name
+from engine.detection.rules.common import detection, has_switch, is_program
 from engine.models.detection import Detection, Severity
 from engine.models.event import SecurityEvent
 
@@ -11,7 +11,7 @@ _SCRIPT_PROTOCOL = re.compile(r"(?:javascript|vbscript)\s*:", re.IGNORECASE)
 
 def detect_certutil(event: SecurityEvent) -> Detection | None:
     command_line = event.command_line or ""
-    if process_name(event.process) != "certutil.exe":
+    if not is_program(event, "certutil.exe"):
         return None
     remote = _REMOTE.search(command_line) is not None and has_switch(command_line, "urlcache", "verifyctl")
     decode = has_switch(command_line, "decode", "decodehex")
@@ -27,7 +27,7 @@ def detect_certutil(event: SecurityEvent) -> Detection | None:
 
 def detect_mshta(event: SecurityEvent) -> Detection | None:
     command_line = event.command_line or ""
-    if process_name(event.process) != "mshta.exe" or not (_REMOTE.search(command_line) or _SCRIPT_PROTOCOL.search(command_line)):
+    if not is_program(event, "mshta.exe") or not (_REMOTE.search(command_line) or _SCRIPT_PROTOCOL.search(command_line)):
         return None
     return detection(
         event, "DET-LOL-002", "MSHTA launched remote or inline script content", Severity.HIGH, 82,
@@ -38,7 +38,7 @@ def detect_mshta(event: SecurityEvent) -> Detection | None:
 
 def detect_rundll32(event: SecurityEvent) -> Detection | None:
     command_line = event.command_line or ""
-    if process_name(event.process) != "rundll32.exe" or not _SCRIPT_PROTOCOL.search(command_line):
+    if not is_program(event, "rundll32.exe") or not _SCRIPT_PROTOCOL.search(command_line):
         return None
     return detection(
         event, "DET-LOL-003", "Rundll32 invoked script-protocol content", Severity.HIGH, 84,

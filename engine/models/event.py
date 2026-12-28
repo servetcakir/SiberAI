@@ -26,4 +26,6 @@ class SecurityEvent:
     initiated: bool | None = None
     source_hostname: str | None = None
     destination_hostname: str | None = None
+    parent_process_guid: str | None = None
+    original_file_name: str | None = None
     raw: dict[str, Any] | None = None

@@ -5,6 +5,9 @@ from typing import Any
 from engine.models.event import SecurityEvent
 
 
+_EMPTY_GUID = "{00000000-0000-0000-0000-000000000000}"
+
+
 def _required_text(data: dict[str, Any], field: str) -> str:
     value = data.get(field)
     if not isinstance(value, str) or not value.strip():
@@ -17,6 +20,13 @@ def _optional_text(data: dict[str, Any], field: str) -> str | None:
     if value is None or value == "":
         return None
     return str(value)
+
+
+def known_text(data: dict[str, Any], field: str) -> str | None:
+    """Return a value, treating the markers Sysmon writes for "unknown" as missing."""
+
+    value = (_optional_text(data, field) or "").strip()
+    return None if value in {"", "-", "?", _EMPTY_GUID} else value
 
 
 def _optional_int(data: dict[str, Any], field: str) -> int | None:
@@ -94,6 +104,8 @@ def normalize_process_create(data: dict[str, Any]) -> SecurityEvent:
         parent_process=_windows_process_name(parent_image),
         command_line=_optional_text(data, "CommandLine"),
         process_guid=process_guid,
+        parent_process_guid=known_text(data, "ParentProcessGuid"),
+        original_file_name=known_text(data, "OriginalFileName"),
         process_id=_optional_int(data, "ProcessId"),
         raw=dict(data),
     )

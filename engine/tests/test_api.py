@@ -168,7 +168,7 @@ class ApiTests(unittest.TestCase):
         body = response.json()
         self.assertEqual(body["incident_id"], incident_id)
         self.assertEqual(body["verdict"], "suspicious")
-        self.assertEqual(body["engine_version"], "decision-v0")
+        self.assertEqual(body["engine_version"], "decision-v1")
         self.assertEqual(body["reason_codes"], ["encoded_powershell"])
         self.assertEqual(body["evidence"][0]["rule_id"], "DET-PS-001")
 
@@ -216,6 +216,20 @@ class ApiTests(unittest.TestCase):
         for route in self.app.routes:
             if getattr(route, "path", "").startswith("/api/"):
                 self.assertTrue(mutation_methods.isdisjoint(route.methods or set()))
+
+    def test_incident_includes_verdict_and_process_tree(self) -> None:
+        incident_id = self.create_incident()
+        body = self.client.get(f"/api/incidents/{incident_id}").json()
+        self.assertEqual(body["verdict"], self.client.get(f"/api/incidents/{incident_id}/analysis").json()["verdict"])
+        self.assertEqual([item["depth"] for item in body["process_tree"]][:2], [0, 1])
+        self.assertTrue(body["process_tree"][1]["detections"])
+
+    def test_summary_counts_saved_data(self) -> None:
+        body = self.client.get("/api/summary").json()
+        self.assertEqual(body["events"], len(self.client.get("/api/events").json()))
+        self.assertEqual(body["detections"], sum(body["detections_by_severity"].values()))
+        self.assertEqual(set(body["detections_by_severity"]), {"low", "medium", "high", "critical"})
+        self.assertEqual(sum(item["count"] for item in body["top_rules"]), body["detections"])
 
 
 if __name__ == "__main__":

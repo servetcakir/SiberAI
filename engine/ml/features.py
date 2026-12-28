@@ -39,6 +39,11 @@ RULE_FAMILY_MAP: dict[str, str] = {
     "DET-PERSIST-001": "persistence",
     "DET-PERSIST-002": "persistence",
     "DET-DEFENSE-001": "defense_evasion",
+    "DET-PS-003": "powershell",
+    "DET-CRED-002": "credential_access",
+    "DET-DEFENSE-002": "defense_evasion",
+    "DET-DEFENSE-003": "defense_evasion",
+    "DET-IMPACT-001": "impact",
 }
 
 RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
@@ -49,6 +54,7 @@ RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
     "DET-LOL-002": "has_suspicious_lolbin",
     "DET-LOL-003": "has_suspicious_lolbin",
     "DET-CRED-001": "has_credential_access",
+    "DET-CRED-002": "has_credential_access",
     "DET-PERSIST-001": "has_persistence",
     "DET-PERSIST-002": "has_persistence",
     "DET-DEFENSE-001": "has_security_control_impairment",

@@ -20,6 +20,10 @@ class ReasonCode(str, Enum):
     SECURITY_CONTROL_IMPAIRMENT = "security_control_impairment"
     PERSISTENCE_BEHAVIOR = "persistence_behavior"
     SUSPICIOUS_LOLBIN = "suspicious_lolbin"
+    REMOTE_SCRIPT_EXECUTION = "remote_script_execution"
+    EVENT_LOG_CLEARED = "event_log_cleared"
+    RENAMED_SYSTEM_TOOL = "renamed_system_tool"
+    RECOVERY_INHIBITED = "recovery_inhibited"
     CORRELATED_NETWORK_ACTIVITY = "correlated_network_activity"
     MULTIPLE_HIGH_CONFIDENCE_DETECTIONS = "multiple_high_confidence_detections"
     CRITICAL_DETECTION_PRESENT = "critical_detection_present"
@@ -38,6 +42,8 @@ class RecommendedAction(str, Enum):
     COLLECT_FORENSIC_EVIDENCE = "collect_forensic_evidence"
     RESET_CREDENTIALS = "reset_credentials"
     REVIEW_PERSISTENCE = "review_persistence"
+    PROTECT_BACKUPS = "protect_backups"
+    PRESERVE_LOGS = "preserve_logs"
     VERIFY_SECURITY_CONTROLS = "verify_security_controls"
 
 

@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from engine.api import responses
 from engine.api.schemas import (
     DetectionResponse,
     EventDetailResponse,
@@ -14,9 +15,9 @@ from engine.api.schemas import (
     IncidentDetailResponse,
     IncidentResponse,
     IncidentAnalysisResponse,
+    SummaryResponse,
 )
 from engine.storage.sqlite import SQLiteStorage, StorageError
-from engine.models.incident import Incident
 
 
 logger = logging.getLogger(__name__)
@@ -30,23 +31,6 @@ def _database_path() -> str:
 def get_storage() -> Iterator[SQLiteStorage]:
     with SQLiteStorage(_database_path()) as storage:
         yield storage
-
-
-def _incident_response(incident: Incident) -> IncidentResponse:
-    return IncidentResponse(
-        incident_id=incident.incident_id,
-        title=incident.title,
-        status=incident.status,
-        severity=incident.severity,
-        risk_score=incident.risk_score,
-        host=incident.host,
-        process_guid=incident.process_guid,
-        primary_event_id=incident.primary_event_id,
-        created_at=incident.created_at,
-        updated_at=incident.updated_at,
-        event_count=len(incident.event_ids),
-        detection_count=len(incident.detection_ids),
-    )
 
 
 def create_app() -> FastAPI:
@@ -69,6 +53,10 @@ def create_app() -> FastAPI:
         storage.recent_events(1)
         return HealthResponse(status="ok", service="siberai-engine", database="available")
 
+    @application.get("/api/summary", response_model=SummaryResponse)
+    def summary(storage: SQLiteStorage = Depends(get_storage)) -> SummaryResponse:
+        return responses.summary(storage)
+
     @application.get("/api/events", response_model=list[EventResponse])
     def events(
         limit: int = Query(default=50, ge=1, le=200),
@@ -81,15 +69,10 @@ def create_app() -> FastAPI:
         event_id: str,
         storage: SQLiteStorage = Depends(get_storage),
     ) -> EventDetailResponse:
-        event = storage.get_event(event_id)
+        event = responses.event_detail(storage, event_id)
         if event is None:
             raise HTTPException(status_code=404, detail="Security event not found")
-        detections = storage.detections_for_event(event_id)
-        return EventDetailResponse(
-            **EventResponse.model_validate(event).model_dump(),
-            raw=event.raw,
-            detections=[DetectionResponse.model_validate(item) for item in detections],
-        )
+        return event
 
     @application.get("/api/detections", response_model=list[DetectionResponse])
     def detections(
@@ -113,21 +96,17 @@ def create_app() -> FastAPI:
         limit: int = Query(default=50, ge=1, le=200),
         storage: SQLiteStorage = Depends(get_storage),
     ) -> list[IncidentResponse]:
-        return [_incident_response(item) for item in storage.recent_incidents(limit)]
+        return [responses.incident_summary(storage, item) for item in storage.recent_incidents(limit)]
 
     @application.get("/api/incidents/{incident_id}", response_model=IncidentDetailResponse)
     def incident_detail(
         incident_id: str,
         storage: SQLiteStorage = Depends(get_storage),
     ) -> IncidentDetailResponse:
-        detail = storage.get_incident_detail(incident_id)
-        if detail is None:
+        incident = responses.incident_detail(storage, incident_id)
+        if incident is None:
             raise HTTPException(status_code=404, detail="Incident not found")
-        return IncidentDetailResponse(
-            **_incident_response(detail.incident).model_dump(),
-            events=[EventResponse.model_validate(item) for item in detail.events],
-            detections=[DetectionResponse.model_validate(item) for item in detail.detections],
-        )
+        return incident
 
     @application.get(
         "/api/incidents/{incident_id}/analysis",

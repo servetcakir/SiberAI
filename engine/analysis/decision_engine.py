@@ -14,7 +14,7 @@ from engine.models.detection import Severity
 from engine.models.incident import Incident
 
 
-DECISION_ENGINE_VERSION = "decision-v0"
+DECISION_ENGINE_VERSION = "decision-v1"
 
 
 class EventLike(Protocol):
@@ -45,6 +45,11 @@ _RULE_REASONS = {
     "DET-LOL-001": ReasonCode.SUSPICIOUS_LOLBIN,
     "DET-LOL-002": ReasonCode.SUSPICIOUS_LOLBIN,
     "DET-LOL-003": ReasonCode.SUSPICIOUS_LOLBIN,
+    "DET-PS-003": ReasonCode.REMOTE_SCRIPT_EXECUTION,
+    "DET-CRED-002": ReasonCode.CREDENTIAL_ACCESS_INDICATOR,
+    "DET-DEFENSE-002": ReasonCode.EVENT_LOG_CLEARED,
+    "DET-DEFENSE-003": ReasonCode.RENAMED_SYSTEM_TOOL,
+    "DET-IMPACT-001": ReasonCode.RECOVERY_INHIBITED,
 }
 _BEHAVIOR_FAMILY = {
     ReasonCode.ENCODED_POWERSHELL: "powershell",
@@ -54,6 +59,10 @@ _BEHAVIOR_FAMILY = {
     ReasonCode.SECURITY_CONTROL_IMPAIRMENT: "defense_evasion",
     ReasonCode.PERSISTENCE_BEHAVIOR: "persistence",
     ReasonCode.SUSPICIOUS_LOLBIN: "lolbin",
+    ReasonCode.REMOTE_SCRIPT_EXECUTION: "powershell",
+    ReasonCode.EVENT_LOG_CLEARED: "defense_evasion",
+    ReasonCode.RENAMED_SYSTEM_TOOL: "defense_evasion",
+    ReasonCode.RECOVERY_INHIBITED: "impact",
 }
 _SEVERITY_RANK = {Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 
@@ -134,7 +143,8 @@ def _recommended_actions(
     if reasons & {
         ReasonCode.ENCODED_POWERSHELL, ReasonCode.EVASIVE_POWERSHELL_OPTIONS,
         ReasonCode.SUSPICIOUS_LOLBIN, ReasonCode.PERSISTENCE_BEHAVIOR,
-        ReasonCode.SECURITY_CONTROL_IMPAIRMENT,
+        ReasonCode.SECURITY_CONTROL_IMPAIRMENT, ReasonCode.REMOTE_SCRIPT_EXECUTION,
+        ReasonCode.RENAMED_SYSTEM_TOOL,
     }:
         actions.add(RecommendedAction.INSPECT_COMMAND_LINE)
     if ReasonCode.OFFICE_SPAWNED_INTERPRETER in reasons:
@@ -147,6 +157,10 @@ def _recommended_actions(
         actions.update({RecommendedAction.REVIEW_USER_ACTIVITY, RecommendedAction.COLLECT_FORENSIC_EVIDENCE, RecommendedAction.RESET_CREDENTIALS})
     if ReasonCode.SECURITY_CONTROL_IMPAIRMENT in reasons:
         actions.add(RecommendedAction.VERIFY_SECURITY_CONTROLS)
+    if ReasonCode.EVENT_LOG_CLEARED in reasons:
+        actions.add(RecommendedAction.PRESERVE_LOGS)
+    if ReasonCode.RECOVERY_INHIBITED in reasons:
+        actions.add(RecommendedAction.PROTECT_BACKUPS)
     if verdict == Verdict.MALICIOUS:
         actions.update({RecommendedAction.ISOLATE_HOST, RecommendedAction.COLLECT_FORENSIC_EVIDENCE})
     return sorted(actions, key=lambda item: item.value)
