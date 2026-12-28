@@ -24,6 +24,8 @@ class ReasonCode(str, Enum):
     EVENT_LOG_CLEARED = "event_log_cleared"
     RENAMED_SYSTEM_TOOL = "renamed_system_tool"
     RECOVERY_INHIBITED = "recovery_inhibited"
+    OFFICE_CREATED_PROGRAM = "office_created_program"
+    SCRIPT_TOOL_LOOKUP = "script_tool_lookup"
     CORRELATED_NETWORK_ACTIVITY = "correlated_network_activity"
     MULTIPLE_HIGH_CONFIDENCE_DETECTIONS = "multiple_high_confidence_detections"
     CRITICAL_DETECTION_PRESENT = "critical_detection_present"

@@ -79,11 +79,11 @@ class WindowsEventLogTests(unittest.TestCase):
 
     @patch("engine.ingestion.windows_event_log.os.name", "nt")
     @patch("engine.ingestion.windows_event_log.subprocess.run")
-    def test_supported_collector_queries_event_ids_one_and_three(self, run_mock) -> None:
+    def test_supported_collector_queries_every_supported_event(self, run_mock) -> None:
         run_mock.return_value = subprocess.CompletedProcess([], 0, stdout="", stderr="")
         collect_recent_sysmon_events(limit=8)
         command = run_mock.call_args.args[0]
-        self.assertIn("/q:*[System[(EventID=1 or EventID=3)]]", command)
+        self.assertIn("/q:*[System[(EventID=1 or EventID=3 or EventID=11 or EventID=13 or EventID=22)]]", command)
         self.assertIn("/c:8", command)
         self.assertIs(run_mock.call_args.kwargs["shell"], False)
 

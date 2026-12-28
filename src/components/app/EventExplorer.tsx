@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { formatTime, SEVERITY_STYLES } from "@/lib/console-format";
+import { categoryName, describeEvent, formatTime, SEVERITY_STYLES } from "@/lib/console-format";
 import type { ApiSeverity, SecurityEventListItem } from "@/types/siberai-api";
 
 const SEVERITIES: ApiSeverity[] = ["critical", "high", "medium", "low"];
@@ -18,7 +18,7 @@ export function EventExplorer({ events }: { events: SecurityEventListItem[] }) {
     const normalized = query.trim().toLowerCase();
     return events.filter((event) => {
       const primaryDetection = event.detections[0];
-      const searchable = [event.event_id, event.process, event.host, event.user, event.source_ip, event.destination_ip, event.command_line, event.category, primaryDetection?.title, primaryDetection?.rule_id]
+      const searchable = [event.event_id, event.process, event.host, event.user, event.source_ip, event.destination_ip, event.command_line, event.file_path, event.registry_key, event.registry_value, event.dns_query, event.category, primaryDetection?.title, primaryDetection?.rule_id]
         .filter(Boolean).join(" ").toLowerCase();
       const matchesSeverity = severity === "all" || (severity === "unclassified" ? !primaryDetection : primaryDetection?.severity === severity);
       const matchesState = detectionState === "all" || (detectionState === "detected" ? event.detections.length > 0 : event.detections.length === 0);
@@ -32,10 +32,10 @@ export function EventExplorer({ events }: { events: SecurityEventListItem[] }) {
     <h2 id="event-stream-heading" className="sr-only">Security event stream</h2>
     <div className="border-b border-border p-4">
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(280px,1fr)_170px_170px_190px_auto]">
-        <div><label htmlFor="event-search" className="sr-only">Search security events</label><input id="event-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search event, process, host, user, IP, or command…" className={`${CONTROL_STYLES} w-full`} /></div>
+        <div><label htmlFor="event-search" className="sr-only">Search security events</label><input id="event-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search process, file, registry, address or command…" className={`${CONTROL_STYLES} w-full`} /></div>
         <label className="sr-only" htmlFor="severity-filter">Severity</label><select id="severity-filter" value={severity} onChange={(event) => setSeverity(event.target.value as ApiSeverity | "unclassified" | "all")} className={CONTROL_STYLES}><option value="all">All severities</option><option value="unclassified">Unclassified</option>{SEVERITIES.map((value) => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select>
         <label className="sr-only" htmlFor="state-filter">Detection state</label><select id="state-filter" value={detectionState} onChange={(event) => setDetectionState(event.target.value as "detected" | "observed" | "all")} className={CONTROL_STYLES}><option value="all">All states</option><option value="detected">Detected</option><option value="observed">Observed</option></select>
-        <label className="sr-only" htmlFor="category-filter">Category</label><select id="category-filter" value={category} onChange={(event) => setCategory(event.target.value)} className={CONTROL_STYLES}><option value="all">All categories</option>{categories.map((value) => <option key={value}>{value}</option>)}</select>
+        <label className="sr-only" htmlFor="category-filter">Category</label><select id="category-filter" value={category} onChange={(event) => setCategory(event.target.value)} className={CONTROL_STYLES}><option value="all">All categories</option>{categories.map((value) => <option key={value} value={value}>{categoryName(value)}</option>)}</select>
         <button type="button" onClick={resetFilters} disabled={!hasFilters} className="h-10 rounded-md border border-border px-4 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40">Reset</button>
       </div>
       <p className="mt-3 text-xs text-muted" aria-live="polite">Showing <span className="font-mono text-foreground">{filteredEvents.length}</span> of {events.length} events</p>
@@ -44,8 +44,8 @@ export function EventExplorer({ events }: { events: SecurityEventListItem[] }) {
       <thead><tr className="border-b border-border font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{["Classification", "Process / detection", "Category", "Host", "Time", "Risk", "State"].map((label) => <th key={label} scope="col" className="px-4 py-3 font-medium">{label}</th>)}</tr></thead>
       <tbody className="divide-y divide-border">{filteredEvents.map((event) => { const detection = event.detections[0]; return <tr key={event.event_id} className="transition-colors hover:bg-surface/50 focus-within:bg-surface/50">
         <td className="px-4 py-3.5">{detection ? <span className={`inline-flex rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${SEVERITY_STYLES[detection.severity]}`}>{detection.severity}</span> : <span className="inline-flex rounded border border-border bg-background px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">Unclassified</span>}</td>
-        <td className="px-4 py-3.5"><Link href={`/app/security-events/${encodeURIComponent(event.event_id)}`} className="font-medium text-foreground hover:text-accent focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{detection?.title ?? event.process ?? "Process creation"}</Link><p className="mt-1 max-w-xs truncate font-mono text-[10px] text-muted" title={event.event_id}>{event.event_id}</p></td>
-        <td className="px-4 py-3.5 text-xs text-muted">{event.category}</td><td className="px-4 py-3.5 font-mono text-xs text-muted">{event.host ?? "Unknown host"}</td>
+        <td className="px-4 py-3.5"><Link href={`/app/security-events/${encodeURIComponent(event.event_id)}`} className="line-clamp-2 max-w-md font-medium text-foreground [overflow-wrap:anywhere] hover:text-accent focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{detection?.title ?? describeEvent(event)}</Link><p className="mt-1 max-w-xs truncate font-mono text-[10px] text-muted" title={event.event_id}>{event.event_id}</p></td>
+        <td className="px-4 py-3.5 text-xs text-muted">{categoryName(event.category)}</td><td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-muted">{event.host ?? "Unknown host"}</td>
         <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-muted"><time dateTime={event.timestamp}>{formatTime(event.timestamp)}</time></td>
         <td className="px-4 py-3.5">{detection ? <><span className={`font-mono text-sm font-semibold ${detection.risk_score >= 85 ? "text-red-300" : "text-amber-300"}`}>{detection.risk_score}</span><span className="text-[10px] text-muted">/100</span></> : <span className="text-xs text-muted">—</span>}</td>
         <td className={`px-4 py-3.5 text-xs font-medium ${detection ? "text-amber-300" : "text-muted"}`}>{detection ? "Detected" : "Observed"}</td>

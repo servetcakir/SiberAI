@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EngineUnavailable, Panel, SeverityBadge, VerdictText } from "@/components/app/ConsoleParts";
 import { ProcessTree } from "@/components/app/ProcessTree";
-import { formatDateTime, formatTime, readable, techniqueName, techniqueUrl } from "@/lib/console-format";
+import { describeEvent, formatDateTime, formatTime, readable, techniqueName, techniqueUrl } from "@/lib/console-format";
 import { getIncident, SiberAiApiError } from "@/lib/siberai-api";
 
 export const metadata: Metadata = { title: "Incident | SiberAI" };
@@ -70,10 +70,8 @@ export default async function IncidentPage({ params }: { params: Promise<{ incid
                 <li key={event.event_id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 px-4 py-3 text-sm">
                   <time dateTime={event.timestamp} className="tabular-nums text-muted">{formatTime(event.timestamp)}</time>
                   <div>
-                    <Link href={`/app/security-events/${encodeURIComponent(event.event_id)}`} className="text-foreground hover:text-accent focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                      {event.category === "network_connection"
-                        ? `${event.process ?? "A process"} connected to ${event.destination_hostname ?? event.destination_ip ?? "an unknown address"}`
-                        : `${event.process ?? "A process"} started`}
+                    <Link href={`/app/security-events/${encodeURIComponent(event.event_id)}`} className="text-foreground [overflow-wrap:anywhere] hover:text-accent focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                      {describeEvent(event)}
                     </Link>
                     {detectionsByEvent.get(event.event_id)?.map((item) => (
                       <p key={item.detection_id} className="mt-1 text-xs text-muted">{item.title}</p>

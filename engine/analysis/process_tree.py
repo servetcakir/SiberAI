@@ -2,7 +2,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from engine.models.event import NETWORK_CONNECTION, PROCESS_CREATION
 from engine.storage.sqlite import StoredDetection, StoredEvent
+
+_PROCESS_START = {PROCESS_CREATION, "process_execution"}
 
 
 @dataclass(slots=True)
@@ -18,6 +21,7 @@ class ProcessNode:
     command_line: str | None = None
     detections: list[StoredDetection] = field(default_factory=list)
     connections: list[StoredEvent] = field(default_factory=list)
+    activity: list[StoredEvent] = field(default_factory=list)
 
 
 def build_process_tree(
@@ -32,7 +36,7 @@ def build_process_tree(
     parents: dict[str, str | None] = {}
     ordered = sorted(events, key=lambda item: (item.timestamp, item.event_id))
     for event in ordered:
-        if event.category == "network_connection":
+        if event.category not in _PROCESS_START:
             continue
         guid = event.process_guid or event.event_id
         if guid in nodes:
@@ -44,19 +48,20 @@ def build_process_tree(
         parents[guid] = event.parent_process_guid
     for event in ordered:
         parent = event.parent_process_guid
-        if event.category != "network_connection" and parent and parent not in nodes:
+        if event.category in _PROCESS_START and parent and parent not in nodes:
             nodes[parent] = ProcessNode(parent, 0, event.parent_process, in_incident=False)
             parents[parent] = None
 
     owner = {node.event_id: node for node in nodes.values() if node.event_id}
     for event in ordered:
-        if event.category != "network_connection":
+        if event.category in _PROCESS_START:
             continue
         guid = event.process_guid or event.event_id
         if guid not in nodes:
             nodes[guid] = ProcessNode(guid, 0, event.process, in_incident=False)
             parents[guid] = None
-        nodes[guid].connections.append(event)
+        node = nodes[guid]
+        (node.connections if event.category == NETWORK_CONNECTION else node.activity).append(event)
         owner[event.event_id] = nodes[guid]
     for detection in sorted(detections, key=lambda item: item.detection_id):
         if detection.event_id in owner:

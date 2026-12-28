@@ -25,7 +25,7 @@ class DemoTests(unittest.TestCase):
         return build_process_tree(detail.events, detail.detections)
 
     def test_attack_is_one_incident_and_routine_work_is_none(self) -> None:
-        self.assertEqual(self.count, 18)
+        self.assertEqual(self.count, 27)
         self.assertEqual(len(self.storage.recent_incidents()), 2)
         self.assertEqual(set(self.incidents), {"PC-01", "PC-03"})
         self.assertEqual(self.storage.get_analysis(self.incidents["PC-01"].incident_id).verdict.value, "malicious")
@@ -38,6 +38,8 @@ class DemoTests(unittest.TestCase):
         ])
         nodes = {node.process: node for node in self.tree("PC-01")}
         self.assertFalse(nodes["explorer.exe"].in_incident)
+        self.assertEqual(
+            [item.category for item in nodes["powershell.exe"].activity], ["dns_query", "file_creation", "registry_change"])
         self.assertEqual(nodes["powershell.exe"].connections[0].destination_ip, "203.0.113.10")
         self.assertEqual(
             {item.rule_id for item in nodes["updater.exe"].detections}, {"DET-CRED-002", "DET-DEFENSE-003"})

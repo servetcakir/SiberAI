@@ -4,6 +4,8 @@ from xml.etree import ElementTree
 
 EVENT_NAMESPACE = "http://schemas.microsoft.com/win/2004/08/events/event"
 _NS = {"event": EVENT_NAMESPACE}
+# Process created, network connection, file created, registry value set, DNS query.
+SUPPORTED_EVENT_IDS = ("1", "3", "11", "13", "22")
 
 
 class SysmonXmlError(ValueError):
@@ -11,7 +13,7 @@ class SysmonXmlError(ValueError):
 
 
 def parse_sysmon_xml(xml: str) -> dict[str, Any]:
-    """Parse one supported Sysmon Event ID 1 or 3 XML document."""
+    """Parse one Sysmon XML document with a supported event ID."""
 
     try:
         root = ElementTree.fromstring(xml)
@@ -27,8 +29,8 @@ def parse_sysmon_xml(xml: str) -> dict[str, Any]:
 
     event_id_element = system.find("event:EventID", _NS)
     event_id = (event_id_element.text or "").strip() if event_id_element is not None else ""
-    if event_id not in {"1", "3"}:
-        raise SysmonXmlError(f"Expected Sysmon Event ID 1 or 3, received {event_id or 'missing'}")
+    if event_id not in SUPPORTED_EVENT_IDS:
+        raise SysmonXmlError(f"Unsupported Sysmon Event ID: {event_id or 'missing'}")
 
     provider = system.find("event:Provider", _NS)
     provider_name = provider.get("Name") if provider is not None else None

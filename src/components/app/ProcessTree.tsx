@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { SeverityBadge } from "@/components/app/ConsoleParts";
-import { formatTime } from "@/lib/console-format";
+import { describeActivity, formatTime } from "@/lib/console-format";
 import type { ApiProcessNode } from "@/types/siberai-api";
 
 const MAX_INDENT = 8;
+const MAX_ACTIVITY = 8;
 
 export function ProcessTree({ nodes }: { nodes: ApiProcessNode[] }) {
   return (
     <ol className="px-4 py-4">
       {nodes.map((node) => {
         const indent = Math.min(node.depth, MAX_INDENT);
+        const activity = [...node.connections, ...node.activity].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
         const detected = node.detections.length > 0;
         const decoded = node.detections.map((item) => item.evidence.decoded_command).find((item) => typeof item === "string");
         return (
@@ -57,16 +59,24 @@ export function ProcessTree({ nodes }: { nodes: ApiProcessNode[] }) {
                   ))}
                 </ul>
               )}
-              {node.connections.map((connection) => (
-                <p key={connection.event_id} className="mt-2 text-xs text-accent">
-                  Connected to{" "}
-                  <span className="font-mono">
-                    {connection.destination_hostname ?? connection.destination_ip ?? "an unknown address"}
-                    {connection.destination_port !== null && `:${connection.destination_port}`}
-                  </span>{" "}
-                  <time dateTime={connection.timestamp} className="tabular-nums text-muted">{formatTime(connection.timestamp)}</time>
-                </p>
-              ))}
+              {activity.length > 0 && (
+                <ul className="mt-2.5 space-y-1 text-xs leading-5">
+                  {activity.slice(0, MAX_ACTIVITY).map((event) => (
+                    <li key={event.event_id} className="flex gap-3">
+                      <time dateTime={event.timestamp} className="shrink-0 tabular-nums text-muted">{formatTime(event.timestamp)}</time>
+                      <Link
+                        href={`/app/security-events/${encodeURIComponent(event.event_id)}`}
+                        className="min-w-0 text-accent underline-offset-4 [overflow-wrap:anywhere] first-letter:uppercase hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        {describeActivity(event)}
+                      </Link>
+                    </li>
+                  ))}
+                  {activity.length > MAX_ACTIVITY && (
+                    <li className="text-muted">{activity.length - MAX_ACTIVITY} more in the timeline</li>
+                  )}
+                </ul>
+              )}
             </div>
           </li>
         );

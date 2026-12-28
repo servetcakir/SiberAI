@@ -15,7 +15,8 @@ from xml.sax.saxutils import escape
 
 from engine.analysis.process_tree import ProcessNode, build_process_tree
 from engine.ingestion.sysmon_xml import EVENT_NAMESPACE
-from engine.storage.sqlite import SQLiteStorage
+from engine.models.event import FILE_CREATION, REGISTRY_CHANGE
+from engine.storage.sqlite import SQLiteStorage, StoredEvent
 from engine.watch import SysmonWatch
 
 DEFAULT_DEMO_DATABASE = Path("data/demo.db")
@@ -37,6 +38,7 @@ _PROCESSES: tuple[tuple[int, str, int, int | None, str, str, str], ...] = (
     (25, "PC-02", 21, 20, _SYSTEM + "cmd.exe", "cmd.exe", "Cmd.Exe"),
     (31, "PC-02", 22, 21, _SYSTEM + "schtasks.exe",
      "schtasks /create /tn NightlyBackup /tr C:\\Tools\\backup.exe /sc daily", "schtasks.exe"),
+    (45, "PC-02", 23, 20, "C:\\Program Files\\ChatApp\\chat.exe", "chat.exe", "chat.exe"),
     (60, "PC-01", 3, 1, _OFFICE + "WINWORD.EXE", "WINWORD.EXE C:\\Users\\demo\\Downloads\\invoice.docm", "WinWord.exe"),
     (72, "PC-01", 4, 3, _SYSTEM + "cmd.exe", "cmd.exe /c start.bat", "Cmd.Exe"),
     (73, "PC-01", 5, 4, _POWERSHELL, f"powershell.exe -noni -w hidden -e {_ENCODED}", "PowerShell.EXE"),
@@ -50,6 +52,27 @@ _PROCESSES: tuple[tuple[int, str, int, int | None, str, str, str], ...] = (
     (231, "PC-01", 10, 5, _SYSTEM + "wevtutil.exe", "wevtutil cl Security", "wevtutil.exe"),
     (300, "PC-03", 30, None, _SYSTEM + "mshta.exe", "mshta.exe https://files.example.invalid/help.hta", "MSHTA.EXE"),
     (340, "PC-01", 11, 1, _SYSTEM + "notepad.exe", "notepad.exe notes.txt", "NOTEPAD.EXE"),
+)
+_USER_RUN_KEY = "HKU\\S-1-5-21-1000\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\"
+# second, host, process, Sysmon event ID, event fields
+_ACTIVITY: tuple[tuple[int, str, int, int, dict[str, str]], ...] = (
+    (5, "PC-01", 2, 22, {"QueryName": "www.example.com", "QueryResults": "198.51.100.20;"}),
+    (47, "PC-02", 23, 13, {
+        "EventType": "SetValue", "TargetObject": _USER_RUN_KEY + "ChatApp", "Details": "C:\\Program Files\\ChatApp\\chat.exe",
+    }),
+    (70, "PC-01", 3, 11, {"TargetFilename": "C:\\Users\\demo\\AppData\\Local\\Temp\\start.bat"}),
+    (74, "PC-01", 5, 22, {"QueryName": "updates.example.invalid", "QueryResults": "203.0.113.10;"}),
+    (84, "PC-01", 5, 11, {"TargetFilename": "C:\\Users\\demo\\AppData\\updater.exe"}),
+    (104, "PC-01", 5, 13, {
+        "EventType": "SetValue",
+        "TargetObject": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\DisableAntiSpyware",
+        "Details": "DWORD (0x00000001)",
+    }),
+    (119, "PC-01", 7, 13, {
+        "EventType": "SetValue", "TargetObject": _USER_RUN_KEY + "Updater",
+        "Details": "C:\\Users\\demo\\AppData\\updater.exe",
+    }),
+    (301, "PC-03", 30, 22, {"QueryName": "files.example.invalid", "QueryResults": "203.0.113.44;"}),
 )
 # second, host, process, image, address, port. The addresses are reserved for documentation.
 _CONNECTIONS: tuple[tuple[int, str, int, str, str, int], ...] = (
@@ -98,6 +121,9 @@ def demo_events(start: datetime) -> list[str]:
             "DestinationIp": address, "DestinationPort": port,
         })
         for second, host, number, image, address, port in _CONNECTIONS
+    ] + [
+        (second, event_id, host, common(second, number, images[number]) | fields)
+        for second, host, number, event_id, fields in _ACTIVITY
     ]
     timeline.sort(key=lambda item: item[0])
     return [
@@ -117,11 +143,21 @@ def load_demo(storage: SQLiteStorage, start: datetime) -> int:
     return len(watch.poll())
 
 
+def describe_activity(event: StoredEvent) -> str:
+    if event.category == FILE_CREATION:
+        return f"created {event.file_path or 'a file'}"
+    if event.category == REGISTRY_CHANGE:
+        return f"set {event.registry_key or 'a registry value'}"
+    return f"looked up {event.dns_query or 'an unknown name'}"
+
+
 def format_tree(tree: Iterable[ProcessNode]) -> str:
     lines = []
     for node in tree:
         indent = "  " * node.depth
         lines.append(f"{indent}{node.process or 'unknown process'}{'' if node.in_incident else ' (not part of the incident)'}")
+        for item in node.activity:
+            lines.append(f"{indent}  {describe_activity(item)}")
         for detection in node.detections:
             lines.append(f"{indent}  [{detection.severity.value.upper()}] {detection.title}")
         for connection in node.connections:

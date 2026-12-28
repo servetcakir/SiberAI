@@ -1,4 +1,4 @@
-import type { ApiSeverity, ApiVerdict } from "@/types/siberai-api";
+import type { ApiSecurityEvent, ApiSeverity, ApiVerdict } from "@/types/siberai-api";
 
 export const SEVERITY_STYLES: Record<ApiSeverity, string> = {
   critical: "border-red-400/20 bg-red-400/10 text-red-300",
@@ -21,6 +21,7 @@ const TECHNIQUES: Record<string, string> = {
   "T1059": "Command and script interpreter",
   "T1059.001": "PowerShell",
   "T1070.001": "Clear Windows event logs",
+  "T1071.004": "DNS",
   "T1105": "Tool transfer",
   "T1140": "Decode hidden files",
   "T1204.002": "User opened a malicious file",
@@ -39,9 +40,44 @@ export function techniqueUrl(id: string) {
   return `https://attack.mitre.org/techniques/${id.replace(".", "/")}/`;
 }
 
+const CATEGORIES: Record<string, string> = {
+  process_creation: "Process started",
+  process_execution: "Process started",
+  network_connection: "Network connection",
+  file_creation: "File created",
+  registry_change: "Registry value set",
+  dns_query: "DNS lookup",
+};
+
+export function categoryName(category: string) {
+  return CATEGORIES[category] ?? readable(category);
+}
+
+/** What happened, without the program that did it: "created C:\\a.exe". */
+export function describeActivity(event: ApiSecurityEvent) {
+  switch (event.category) {
+    case "network_connection": {
+      const address = event.destination_hostname ?? event.destination_ip ?? "an unknown address";
+      return `connected to ${address}${event.destination_port === null ? "" : `:${event.destination_port}`}`;
+    }
+    case "file_creation":
+      return `created ${event.file_path ?? "a file"}`;
+    case "registry_change":
+      return `set ${event.registry_key ?? "a registry value"}`;
+    case "dns_query":
+      return `looked up ${event.dns_query ?? "an unknown name"}`;
+    default:
+      return "started";
+  }
+}
+
+export function describeEvent(event: ApiSecurityEvent) {
+  return `${event.process ?? "A process"} ${describeActivity(event)}`;
+}
+
 /** Turn an engine code such as "encoded_powershell" into readable text. */
 export function readable(code: string) {
-  const text = code.replaceAll("_", " ").replace("powershell", "PowerShell").replace("lolbin", "built-in tool");
+  const text = code.replaceAll("_", " ").replace("powershell", "PowerShell").replace("lolbin", "built-in tool").replace("office", "Office");
   return text[0].toUpperCase() + text.slice(1);
 }
 

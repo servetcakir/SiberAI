@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -16,6 +17,7 @@ from engine.models.analysis import IncidentAnalysis
 from engine.storage.sqlite import SQLiteStorage
 
 
+logger = logging.getLogger(__name__)
 XmlCollector = Callable[..., list[str]]
 
 
@@ -60,6 +62,7 @@ class SysmonWatch:
         self.batch_size = batch_size
         self.storage = storage
         self.checkpoint: int | None = None
+        self.has_more = False
 
     def establish_baseline(self) -> int:
         xml_events = self._recent_collector(limit=1)
@@ -74,6 +77,7 @@ class SysmonWatch:
             raise RuntimeError("watch baseline has not been established")
 
         parsed = [parse_sysmon_xml(xml) for xml in self._newer_collector(self.checkpoint, limit=self.batch_size)]
+        self.has_more = len(parsed) >= self.batch_size
         ordered = sorted(
             ((event_record_id(data), data) for data in parsed),
             key=lambda item: item[0],
@@ -82,7 +86,13 @@ class SysmonWatch:
         for record_id, data in ordered:
             if record_id <= self.checkpoint:
                 continue
-            event = normalize_sysmon_event(data)
+            try:
+                event = normalize_sysmon_event(data)
+            except ValueError as error:
+                # Reading the same damaged event again would stop the watch from moving on.
+                logger.warning("Skipped damaged Sysmon event %s: %s", record_id, error)
+                self.checkpoint = record_id
+                continue
             if self.storage is not None:
                 self.storage.store_event(event, record_id)
             detections = detect(event)

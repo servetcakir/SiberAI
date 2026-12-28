@@ -21,9 +21,9 @@ export default async function SecurityEventsPage() {
   const highPriorityCount = events.filter((event) => event.detections.some((detection) => detection.severity === "critical" || detection.severity === "high")).length;
   return <main className="mx-auto min-h-screen max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
     <header className="mb-6 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">Event Stream</p><h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">Security Events</h1><p className="mt-1 text-sm text-muted">Every process start and network connection the engine has saved. Times are in UTC.</p></div>
+      <div><p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">Event Stream</p><h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">Security Events</h1><p className="mt-1 text-sm text-muted">Processes, connections, files, registry values and DNS lookups the engine has saved. Times are in UTC.</p></div>
       <dl className="flex gap-6 text-right"><div><dt className="text-xs text-muted">Recent events</dt><dd className="mt-1 font-mono text-lg text-foreground">{events.length}</dd></div><div><dt className="text-xs text-muted">Detected</dt><dd className="mt-1 font-mono text-lg text-amber-300">{detectedCount}</dd></div><div><dt className="text-xs text-muted">High priority</dt><dd className="mt-1 font-mono text-lg text-red-300">{highPriorityCount}</dd></div></dl>
     </header>
-    {events.length ? <EventExplorer events={events} /> : <StatePanel title="No security events recorded yet.">Run the SiberAI engine watch mode to begin collecting local Sysmon process events.</StatePanel>}
+    {events.length ? <EventExplorer events={events} /> : <StatePanel title="No security events recorded yet.">Run the SiberAI engine watch mode to begin collecting local Sysmon events.</StatePanel>}
   </main>;
 }

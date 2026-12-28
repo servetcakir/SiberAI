@@ -41,6 +41,11 @@ class EventResponse(ApiModel):
     destination_hostname: str | None
     parent_process_guid: str | None
     original_file_name: str | None
+    file_path: str | None
+    registry_key: str | None
+    registry_value: str | None
+    dns_query: str | None
+    dns_answer: str | None
 
 
 class DetectionResponse(ApiModel):
@@ -90,6 +95,7 @@ class ProcessNodeResponse(ApiModel):
     command_line: str | None
     detections: list[DetectionResponse]
     connections: list[EventResponse]
+    activity: list[EventResponse]
 
 
 class IncidentDetailResponse(IncidentResponse):

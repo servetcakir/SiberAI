@@ -39,6 +39,11 @@ export interface ApiSecurityEvent {
   destination_hostname: string | null;
   parent_process_guid: string | null;
   original_file_name: string | null;
+  file_path: string | null;
+  registry_key: string | null;
+  registry_value: string | null;
+  dns_query: string | null;
+  dns_answer: string | null;
 }
 
 export interface ApiSecurityEventDetail extends ApiSecurityEvent {
@@ -78,6 +83,7 @@ export interface ApiProcessNode {
   command_line: string | null;
   detections: ApiDetection[];
   connections: ApiSecurityEvent[];
+  activity: ApiSecurityEvent[];
 }
 
 export interface ApiIncidentDetail extends ApiIncident {

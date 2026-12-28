@@ -12,8 +12,8 @@ The engine is written in Python. A FastAPI service exposes its results, and a Ne
 
 ```
 Sysmon event log
-  → normalize      Event IDs 1 (process created) and 3 (network connection) become one event format
-  → detect         15 rules run against each process event
+  → normalize      5 kinds of Sysmon events become one event format
+  → detect         21 rules run against the events they apply to
   → correlate      a process, its parents and its children join one incident, within 15 minutes
   → analyze        a deterministic decision engine gives a verdict, reasons and next steps
   → store          SQLite
@@ -83,8 +83,28 @@ Confidence values are fixed heuristics, not probabilities from a trained model.
 | `DET-DEFENSE-002` | Windows event log cleared | High | T1070.001 |
 | `DET-DEFENSE-003` | Windows tool running under another name | Medium | T1036.003 |
 | `DET-IMPACT-001` | Backups or recovery options removed | High | T1490 |
+| `DET-FILE-001` | Office app creating a program or script | High | T1204.002 |
+| `DET-FILE-002` | Program added to the Startup folder | Medium | T1547.001 |
+| `DET-REG-001` | Program set to start at sign-in | Medium | T1547.001 |
+| `DET-REG-002` | Run key set to start a script tool | High | T1547.001 |
+| `DET-REG-003` | Defender protection turned off in the registry | High | T1562.001 |
+| `DET-DNS-001` | Script tool looking up an internet address | Medium | T1071.004 |
+
+The file, registry and DNS rules look at what a program did, so they also catch attacks that never show up in a command line.
 
 Rules check the name stored inside a program as well as its file name, so renaming `powershell.exe` does not hide it. Encoded PowerShell commands are decoded and checked too, but never run.
+
+## Sysmon events
+
+| Event ID | Meaning |
+|---|---|
+| 1 | Process started |
+| 3 | Network connection |
+| 11 | File created |
+| 13 | Registry value set |
+| 22 | DNS query |
+
+Your Sysmon configuration decides which of these are recorded.
 
 ## How events are grouped
 
@@ -93,6 +113,8 @@ An event joins an open incident when it comes from:
 - a process already in the incident
 - a child of a detected process, or a child of that child
 - a detected process that shares a parent with the incident
+
+Ordinary file, registry and DNS events join only when their process is suspicious, up to 50 of each kind per process. Events that match a rule always join.
 
 `explorer.exe`, `services.exe` and similar programs start almost everything, so sharing one of them as a parent does not count.
 

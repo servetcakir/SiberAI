@@ -3,6 +3,16 @@ from datetime import datetime
 from typing import Any
 
 
+PROCESS_CREATION = "process_creation"
+NETWORK_CONNECTION = "network_connection"
+FILE_CREATION = "file_creation"
+REGISTRY_CHANGE = "registry_change"
+DNS_QUERY = "dns_query"
+
+# Programs do these all the time, so one alone says little about the program.
+ROUTINE_CATEGORIES = frozenset({FILE_CREATION, REGISTRY_CHANGE, DNS_QUERY})
+
+
 @dataclass(slots=True)
 class SecurityEvent:
     """A normalized security event accepted by the detection engine."""
@@ -28,4 +38,9 @@ class SecurityEvent:
     destination_hostname: str | None = None
     parent_process_guid: str | None = None
     original_file_name: str | None = None
+    file_path: str | None = None
+    registry_key: str | None = None
+    registry_value: str | None = None
+    dns_query: str | None = None
+    dns_answer: str | None = None
     raw: dict[str, Any] | None = None

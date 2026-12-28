@@ -6,7 +6,7 @@ from engine.models.detection import Detection, Severity
 from engine.models.event import SecurityEvent
 
 
-_OFFICE = {"winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe", "onenote.exe", "msaccess.exe", "mspub.exe"}
+OFFICE = {"winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe", "onenote.exe", "msaccess.exe", "mspub.exe"}
 _INTERPRETERS = {*POWERSHELL, "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe"}
 _SCRIPT_FILE = re.compile(r"\.(?:ps1|vbs|vbe|js|jse|wsf|hta)(?:[\s\"']|$)", re.IGNORECASE)
 
@@ -23,7 +23,7 @@ def _has_interpreter_execution(process: str, event: SecurityEvent) -> bool:
 
 
 def detect_office_shell(event: SecurityEvent) -> Detection | None:
-    if process_name(event.parent_process) not in _OFFICE or not any(
+    if process_name(event.parent_process) not in OFFICE or not any(
         _has_interpreter_execution(name, event) for name in program_names(event) & _INTERPRETERS
     ):
         return None

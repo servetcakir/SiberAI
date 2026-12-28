@@ -2,11 +2,11 @@ import os
 import subprocess
 from xml.etree import ElementTree
 
-from engine.ingestion.sysmon_xml import EVENT_NAMESPACE
+from engine.ingestion.sysmon_xml import EVENT_NAMESPACE, SUPPORTED_EVENT_IDS
 
 
 SYSMON_CHANNEL = "Microsoft-Windows-Sysmon/Operational"
-SUPPORTED_EVENT_QUERY = "(EventID=1 or EventID=3)"
+SUPPORTED_EVENT_QUERY = f"({' or '.join(f'EventID={item}' for item in SUPPORTED_EVENT_IDS)})"
 _EVENT_TAG = f"{{{EVENT_NAMESPACE}}}Event"
 
 

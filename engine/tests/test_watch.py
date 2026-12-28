@@ -199,6 +199,27 @@ class SysmonWatchTests(unittest.TestCase):
                     watch.poll()
             self.assertEqual(watch.checkpoint, 100)
 
+    def test_damaged_event_is_skipped_and_the_next_one_is_read(self) -> None:
+        damaged = sysmon_xml(record_id=101).replace("2026-08-12 19:32:18.456", "not a time")
+        watch = SysmonWatch(
+            recent_collector=lambda **kwargs: [sysmon_xml(record_id=100)],
+            newer_collector=lambda *args, **kwargs: [damaged, sysmon_xml(record_id=102)],
+        )
+        watch.establish_baseline()
+        with self.assertLogs("engine.watch", "WARNING"):
+            self.assertEqual([item.record_id for item in watch.poll()], [102])
+        self.assertEqual(watch.checkpoint, 102)
+
+    def test_waiting_events_are_read_without_a_pause(self) -> None:
+        batches = [[sysmon_xml(record_id=101)], [sysmon_xml(record_id=102)], []]
+        watch = SysmonWatch(
+            recent_collector=lambda **kwargs: [sysmon_xml(record_id=100)],
+            newer_collector=lambda *args, **kwargs: batches.pop(0), batch_size=1,
+        )
+        with patch("engine.__main__.time.sleep", side_effect=KeyboardInterrupt) as sleep, redirect_stdout(StringIO()):
+            self.assertEqual(run_watch(1.0, monitor=watch)[0], 2)
+        sleep.assert_called_once_with(1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

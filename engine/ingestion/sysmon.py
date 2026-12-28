@@ -2,7 +2,14 @@ from datetime import datetime, timezone
 from pathlib import PureWindowsPath
 from typing import Any
 
-from engine.models.event import SecurityEvent
+from engine.models.event import (
+    DNS_QUERY,
+    FILE_CREATION,
+    NETWORK_CONNECTION,
+    PROCESS_CREATION,
+    REGISTRY_CHANGE,
+    SecurityEvent,
+)
 
 
 _EMPTY_GUID = "{00000000-0000-0000-0000-000000000000}"
@@ -97,7 +104,7 @@ def normalize_process_create(data: dict[str, Any]) -> SecurityEvent:
         event_id=process_guid,
         timestamp=_parse_utc_timestamp(utc_time),
         source_type="sysmon",
-        category="process_creation",
+        category=PROCESS_CREATION,
         host=_optional_text(data, "Computer"),
         user=_optional_text(data, "User"),
         process=_windows_process_name(image),
@@ -111,48 +118,88 @@ def normalize_process_create(data: dict[str, Any]) -> SecurityEvent:
     )
 
 
-def normalize_network_connection(data: dict[str, Any]) -> SecurityEvent:
-    """Normalize parsed Sysmon Event ID 3 fields into a SecurityEvent."""
+def _process_activity(data: dict[str, Any], category: str, **fields: Any) -> SecurityEvent:
+    """Build an event for something a running process did."""
 
     utc_time = _required_text(data, "UtcTime")
     record_id = _system_value(data, "RecordID")
     channel = _system_value(data, "Channel")
     if record_id is None or channel is None:
-        raise ValueError("Sysmon network connection requires System Channel and EventRecordID")
+        raise ValueError(f"Sysmon {category.replace('_', ' ')} requires System Channel and EventRecordID")
     _optional_int({"RecordID": record_id}, "RecordID")
-    image = _optional_text(data, "Image")
-    protocol = _optional_text(data, "Protocol")
     return SecurityEvent(
         # EventRecordID is unique and monotonic within this fixed Sysmon channel.
         event_id=f"sysmon:operational:{record_id}",
         timestamp=_parse_utc_timestamp(utc_time),
         source_type="sysmon",
-        category="network_connection",
+        category=category,
         host=_optional_text(data, "Computer"),
         user=_optional_text(data, "User"),
-        process=_windows_process_name(image),
+        process=_windows_process_name(known_text(data, "Image")),
+        process_guid=known_text(data, "ProcessGuid"),
+        process_id=_optional_int(data, "ProcessId"),
+        raw=dict(data),
+        **fields,
+    )
+
+
+def normalize_network_connection(data: dict[str, Any]) -> SecurityEvent:
+    """Normalize parsed Sysmon Event ID 3 fields into a SecurityEvent."""
+
+    protocol = _optional_text(data, "Protocol")
+    return _process_activity(
+        data, NETWORK_CONNECTION,
         source_ip=_optional_text(data, "SourceIp"),
         destination_ip=_optional_text(data, "DestinationIp"),
-        process_guid=_optional_text(data, "ProcessGuid"),
-        process_id=_optional_int(data, "ProcessId"),
         source_port=_optional_port(data, "SourcePort"),
         destination_port=_optional_port(data, "DestinationPort"),
         protocol=protocol.casefold() if protocol else None,
         initiated=_optional_bool(data, "Initiated"),
         source_hostname=_optional_text(data, "SourceHostname"),
         destination_hostname=_optional_text(data, "DestinationHostname"),
-        raw=dict(data),
     )
+
+
+def normalize_file_creation(data: dict[str, Any]) -> SecurityEvent:
+    """Normalize parsed Sysmon Event ID 11 fields into a SecurityEvent."""
+
+    return _process_activity(data, FILE_CREATION, file_path=known_text(data, "TargetFilename"))
+
+
+def normalize_registry_change(data: dict[str, Any]) -> SecurityEvent:
+    """Normalize parsed Sysmon Event ID 13 fields into a SecurityEvent."""
+
+    return _process_activity(
+        data, REGISTRY_CHANGE,
+        registry_key=known_text(data, "TargetObject"), registry_value=_optional_text(data, "Details"),
+    )
+
+
+def normalize_dns_query(data: dict[str, Any]) -> SecurityEvent:
+    """Normalize parsed Sysmon Event ID 22 fields into a SecurityEvent."""
+
+    return _process_activity(
+        data, DNS_QUERY,
+        dns_query=known_text(data, "QueryName"), dns_answer=known_text(data, "QueryResults"),
+    )
+
+
+_NORMALIZERS = {
+    "1": normalize_process_create,
+    "3": normalize_network_connection,
+    "11": normalize_file_creation,
+    "13": normalize_registry_change,
+    "22": normalize_dns_query,
+}
 
 
 def normalize_sysmon_event(data: dict[str, Any]) -> SecurityEvent:
     system = data.get("_System")
     event_id = system.get("EventID") if isinstance(system, dict) else None
-    if event_id == "1":
-        return normalize_process_create(data)
-    if event_id == "3":
-        return normalize_network_connection(data)
-    raise ValueError(f"Unsupported Sysmon Event ID: {event_id!r}")
+    normalizer = _NORMALIZERS.get(event_id)
+    if normalizer is None:
+        raise ValueError(f"Unsupported Sysmon Event ID: {event_id!r}")
+    return normalizer(data)
 
 
 def _system_value(data: dict[str, Any], field: str) -> str | None:

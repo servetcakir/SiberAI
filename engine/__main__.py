@@ -33,6 +33,9 @@ def _print_event(event: SecurityEvent, detections: list[Detection]) -> int:
             source = _network_endpoint(event.source_ip, event.source_port)
             destination = _network_endpoint(event.destination_ip, event.destination_port)
             print(f"[OK] {event.host or 'unknown host'} | NETWORK | {event.process or 'unknown process'} | {source} -> {destination}")
+        elif target := event.file_path or event.registry_key or event.dns_query:
+            kind = event.category.split("_")[0].upper()
+            print(f"[OK] {event.host or 'unknown host'} | {kind} | {event.process or 'unknown process'} | {target}")
         else:
             print(f"[OK] {event.host or 'unknown host'} | PROCESS | {event.process or 'unknown process'}")
         return 0
@@ -59,7 +62,7 @@ def run_watch(interval: float, *, monitor: SysmonWatch | None = None) -> tuple[i
     detection_count = 0
     print("SiberAI Engine")
     print(f"Monitoring: {SYSMON_CHANNEL}")
-    print("Event types: Process Create (1), Network Connection (3)")
+    print("Event types: process start (1), network connection (3), file created (11), registry value set (13), DNS query (22)")
     print("Status: watching for new events...")
     print("Press Ctrl+C to stop.")
 
@@ -78,7 +81,7 @@ def run_watch(interval: float, *, monitor: SysmonWatch | None = None) -> tuple[i
                             print(f"Risk: {incident.risk_score}/100")
                             print(f"Events: {len(incident.event_ids)}")
                         elif result.correlation.event_attached:
-                            kind = "NETWORK" if result.event.category == "network_connection" else "PROCESS"
+                            kind = result.event.category.split("_")[0].upper()
                             print(
                                 f"[CORRELATED] {kind} | {result.event.process or 'unknown process'} | "
                                 f"attached to {incident.incident_id}"
@@ -94,6 +97,9 @@ def run_watch(interval: float, *, monitor: SysmonWatch | None = None) -> tuple[i
                         print(f"Human review: {'required' if analysis.requires_human_review else 'not required'}")
             except (ValueError, SysmonXmlError, WindowsEventLogError, StorageError) as error:
                 print(f"SiberAI watch error: {error}")
+            else:
+                if watch.has_more:
+                    continue  # More events are waiting, so read them before pausing.
             time.sleep(interval)
     except KeyboardInterrupt:
         print(f"\nStopped. Processed {processed_count} event(s); produced {detection_count} detection(s).")
@@ -150,7 +156,7 @@ def main() -> int:
         parser.exit(1, f"SiberAI collector error: {error}\n")
 
     if not xml_events:
-        print("No recent Sysmon Event ID 1 or 3 records found.")
+        print("No recent supported Sysmon events found.")
         return 0
 
     detection_count = 0

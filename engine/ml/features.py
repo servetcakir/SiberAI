@@ -44,6 +44,12 @@ RULE_FAMILY_MAP: dict[str, str] = {
     "DET-DEFENSE-002": "defense_evasion",
     "DET-DEFENSE-003": "defense_evasion",
     "DET-IMPACT-001": "impact",
+    "DET-FILE-001": "office_execution",
+    "DET-FILE-002": "persistence",
+    "DET-REG-001": "persistence",
+    "DET-REG-002": "persistence",
+    "DET-REG-003": "defense_evasion",
+    "DET-DNS-001": "lolbin",
 }
 
 RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
@@ -58,6 +64,10 @@ RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
     "DET-PERSIST-001": "has_persistence",
     "DET-PERSIST-002": "has_persistence",
     "DET-DEFENSE-001": "has_security_control_impairment",
+    "DET-FILE-002": "has_persistence",
+    "DET-REG-001": "has_persistence",
+    "DET-REG-002": "has_persistence",
+    "DET-REG-003": "has_security_control_impairment",
 }
 
 

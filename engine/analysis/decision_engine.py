@@ -14,7 +14,7 @@ from engine.models.detection import Severity
 from engine.models.incident import Incident
 
 
-DECISION_ENGINE_VERSION = "decision-v1"
+DECISION_ENGINE_VERSION = "decision-v2"
 
 
 class EventLike(Protocol):
@@ -50,6 +50,12 @@ _RULE_REASONS = {
     "DET-DEFENSE-002": ReasonCode.EVENT_LOG_CLEARED,
     "DET-DEFENSE-003": ReasonCode.RENAMED_SYSTEM_TOOL,
     "DET-IMPACT-001": ReasonCode.RECOVERY_INHIBITED,
+    "DET-FILE-001": ReasonCode.OFFICE_CREATED_PROGRAM,
+    "DET-FILE-002": ReasonCode.PERSISTENCE_BEHAVIOR,
+    "DET-REG-001": ReasonCode.PERSISTENCE_BEHAVIOR,
+    "DET-REG-002": ReasonCode.PERSISTENCE_BEHAVIOR,
+    "DET-REG-003": ReasonCode.SECURITY_CONTROL_IMPAIRMENT,
+    "DET-DNS-001": ReasonCode.SCRIPT_TOOL_LOOKUP,
 }
 _BEHAVIOR_FAMILY = {
     ReasonCode.ENCODED_POWERSHELL: "powershell",
@@ -63,6 +69,8 @@ _BEHAVIOR_FAMILY = {
     ReasonCode.EVENT_LOG_CLEARED: "defense_evasion",
     ReasonCode.RENAMED_SYSTEM_TOOL: "defense_evasion",
     ReasonCode.RECOVERY_INHIBITED: "impact",
+    ReasonCode.OFFICE_CREATED_PROGRAM: "office",
+    ReasonCode.SCRIPT_TOOL_LOOKUP: "lolbin",
 }
 _SEVERITY_RANK = {Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 
@@ -157,6 +165,10 @@ def _recommended_actions(
         actions.update({RecommendedAction.REVIEW_USER_ACTIVITY, RecommendedAction.COLLECT_FORENSIC_EVIDENCE, RecommendedAction.RESET_CREDENTIALS})
     if ReasonCode.SECURITY_CONTROL_IMPAIRMENT in reasons:
         actions.add(RecommendedAction.VERIFY_SECURITY_CONTROLS)
+    if ReasonCode.OFFICE_CREATED_PROGRAM in reasons:
+        actions.add(RecommendedAction.INSPECT_RELATED_FILE)
+    if ReasonCode.SCRIPT_TOOL_LOOKUP in reasons:
+        actions.add(RecommendedAction.INVESTIGATE_DESTINATION)
     if ReasonCode.EVENT_LOG_CLEARED in reasons:
         actions.add(RecommendedAction.PRESERVE_LOGS)
     if ReasonCode.RECOVERY_INHIBITED in reasons:

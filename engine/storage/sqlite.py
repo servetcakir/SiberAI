@@ -42,6 +42,11 @@ class StoredEvent:
     destination_hostname: str | None
     parent_process_guid: str | None
     original_file_name: str | None
+    file_path: str | None
+    registry_key: str | None
+    registry_value: str | None
+    dns_query: str | None
+    dns_answer: str | None
     raw: dict[str, Any] | None
     created_at: datetime
 
@@ -231,6 +236,11 @@ class SQLiteStorage:
             "destination_hostname": "TEXT",
             "parent_process_guid": "TEXT",
             "original_file_name": "TEXT",
+            "file_path": "TEXT",
+            "registry_key": "TEXT",
+            "registry_value": "TEXT",
+            "dns_query": "TEXT",
+            "dns_answer": "TEXT",
         }
         for column, column_type in additions.items():
             if column not in existing:
@@ -266,7 +276,8 @@ class SQLiteStorage:
             event.destination_port, event.protocol,
             int(event.initiated) if event.initiated is not None else None,
             event.source_hostname, event.destination_hostname,
-            event.parent_process_guid, event.original_file_name,
+            event.parent_process_guid, event.original_file_name, event.file_path,
+            event.registry_key, event.registry_value, event.dns_query, event.dns_answer,
             json.dumps(event.raw, sort_keys=True), created_at,
         )
         return self._insert(
@@ -275,8 +286,9 @@ class SQLiteStorage:
                 process, parent_process, command_line, source_ip, destination_ip,
                 process_guid, process_id, source_port, destination_port, protocol,
                 initiated, source_hostname, destination_hostname, parent_process_guid,
-                original_file_name, raw_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                original_file_name, file_path, registry_key, registry_value, dns_query, dns_answer,
+                raw_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             values,
             "event",
         )
@@ -620,6 +632,8 @@ def _stored_event(row: sqlite3.Row) -> StoredEvent:
         initiated=bool(row["initiated"]) if row["initiated"] is not None else None,
         source_hostname=row["source_hostname"], destination_hostname=row["destination_hostname"],
         parent_process_guid=row["parent_process_guid"], original_file_name=row["original_file_name"],
+        file_path=row["file_path"], registry_key=row["registry_key"], registry_value=row["registry_value"],
+        dns_query=row["dns_query"], dns_answer=row["dns_answer"],
         raw=json.loads(row["raw_json"]),
         created_at=_parse_datetime(row["created_at"]),
     )
