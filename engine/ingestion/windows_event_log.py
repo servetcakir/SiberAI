@@ -6,7 +6,12 @@ from engine.ingestion.sysmon_xml import EVENT_NAMESPACE, SUPPORTED_EVENT_IDS
 
 
 SYSMON_CHANNEL = "Microsoft-Windows-Sysmon/Operational"
-SUPPORTED_EVENT_QUERY = f"({' or '.join(f'EventID={item}' for item in SUPPORTED_EVENT_IDS)})"
+PROCESS_ACCESS_ID = "10"
+# Process access is logged constantly, so ask Windows only for LSASS. The comparison is case-sensitive,
+# and Windows versions write this path differently.
+_LSASS_PATHS = tuple(
+    rf"C:\{windows}\{system}\lsass.exe" for windows in ("Windows", "WINDOWS", "windows") for system in ("system32", "System32")
+)
 _EVENT_TAG = f"{{{EVENT_NAMESPACE}}}Event"
 
 
@@ -38,6 +43,18 @@ def split_event_xml(output: str) -> list[str]:
 
     events = [root] if root.tag == _EVENT_TAG else list(root.iter(_EVENT_TAG))
     return [ElementTree.tostring(event, encoding="unicode") for event in events]
+
+
+def supported_event_query(after_record_id: int | None = None) -> str:
+    """The event log query for every event the engine reads, optionally after a record number."""
+
+    after = "" if after_record_id is None else f" and (EventRecordID>{after_record_id})"
+    ids = " or ".join(f"EventID={item}" for item in SUPPORTED_EVENT_IDS if item != PROCESS_ACCESS_ID)
+    lsass = " or ".join(f"Data[@Name='TargetImage']='{path}'" for path in _LSASS_PATHS)
+    return (
+        f"*[System[({ids}){after}] or "
+        f"(System[(EventID={PROCESS_ACCESS_ID}){after}] and EventData[{lsass}])]"
+    )
 
 
 def _validate_collection(limit: int) -> None:
@@ -87,7 +104,7 @@ def collect_recent_sysmon_process_events(limit: int = 10) -> list[str]:
 def collect_recent_sysmon_events(limit: int = 10) -> list[str]:
     """Read recent supported Sysmon records from their shared channel."""
 
-    return _run_query(f"*[System[{SUPPORTED_EVENT_QUERY}]]", limit, newest_first=True)
+    return _run_query(supported_event_query(), limit, newest_first=True)
 
 
 def collect_sysmon_process_events_after(
@@ -107,5 +124,4 @@ def collect_sysmon_events_after(record_id: int, limit: int = 50) -> list[str]:
 
     if isinstance(record_id, bool) or not isinstance(record_id, int) or record_id < 0:
         raise ValueError("record_id must be a non-negative integer")
-    query = f"*[System[({SUPPORTED_EVENT_QUERY}) and (EventRecordID>{record_id})]]"
-    return _run_query(query, limit, newest_first=False)
+    return _run_query(supported_event_query(record_id), limit, newest_first=False)

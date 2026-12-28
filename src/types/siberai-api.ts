@@ -44,6 +44,9 @@ export interface ApiSecurityEvent {
   registry_value: string | null;
   dns_query: string | null;
   dns_answer: string | null;
+  target_process: string | null;
+  thread_start: string | null;
+  access_rights: string | null;
 }
 
 export interface ApiSecurityEventDetail extends ApiSecurityEvent {

@@ -6,7 +6,7 @@ from engine.detection.engine import detect
 from engine.correlation.engine import CorrelationResult, correlate
 from engine.analysis.decision_engine import analyze_incident
 from engine.ingestion.sysmon import normalize_sysmon_event
-from engine.ingestion.sysmon_xml import parse_sysmon_xml
+from engine.ingestion.sysmon_xml import UnsupportedEventError, parse_sysmon_xml
 from engine.ingestion.windows_event_log import (
     collect_recent_sysmon_events,
     collect_sysmon_events_after,
@@ -88,6 +88,9 @@ class SysmonWatch:
                 continue
             try:
                 event = normalize_sysmon_event(data)
+            except UnsupportedEventError:
+                self.checkpoint = record_id
+                continue
             except ValueError as error:
                 # Reading the same damaged event again would stop the watch from moving on.
                 logger.warning("Skipped damaged Sysmon event %s: %s", record_id, error)

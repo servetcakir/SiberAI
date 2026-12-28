@@ -4,8 +4,8 @@ from xml.etree import ElementTree
 
 EVENT_NAMESPACE = "http://schemas.microsoft.com/win/2004/08/events/event"
 _NS = {"event": EVENT_NAMESPACE}
-# Process created, network connection, file created, registry value set, DNS query.
-SUPPORTED_EVENT_IDS = ("1", "3", "11", "13", "22")
+# Process created, network connection, remote thread, process access, file created, registry value set, DNS query.
+SUPPORTED_EVENT_IDS = ("1", "3", "8", "10", "11", "13", "22")
 
 
 class SysmonXmlError(ValueError):

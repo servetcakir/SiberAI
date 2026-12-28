@@ -47,9 +47,17 @@ from engine.detection.rules.powershell import (
     detect_suspicious_options,
     detect_unpacked_code,
 )
+from engine.detection.rules.process_access import detect_code_injection, detect_lsass_memory_read
 from engine.detection.rules.web_server import detect_web_server_command
 from engine.models.detection import Detection
-from engine.models.event import DNS_QUERY, FILE_CREATION, REGISTRY_CHANGE, SecurityEvent
+from engine.models.event import (
+    DNS_QUERY,
+    FILE_CREATION,
+    PROCESS_ACCESS,
+    REGISTRY_CHANGE,
+    REMOTE_THREAD,
+    SecurityEvent,
+)
 
 Rule = Callable[[SecurityEvent], Detection | None]
 
@@ -95,6 +103,8 @@ ACTIVITY_RULES: dict[str, tuple[Rule, ...]] = {
         detect_service_script_value,
     ),
     DNS_QUERY: (detect_script_tool_lookup,),
+    REMOTE_THREAD: (detect_code_injection,),
+    PROCESS_ACCESS: (detect_lsass_memory_read,),
 }
 
 

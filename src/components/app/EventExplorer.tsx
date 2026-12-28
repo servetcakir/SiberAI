@@ -18,7 +18,7 @@ export function EventExplorer({ events }: { events: SecurityEventListItem[] }) {
     const normalized = query.trim().toLowerCase();
     return events.filter((event) => {
       const primaryDetection = event.detections[0];
-      const searchable = [event.event_id, event.process, event.host, event.user, event.source_ip, event.destination_ip, event.command_line, event.file_path, event.registry_key, event.registry_value, event.dns_query, event.category, primaryDetection?.title, primaryDetection?.rule_id]
+      const searchable = [event.event_id, event.process, event.host, event.user, event.source_ip, event.destination_ip, event.command_line, event.file_path, event.registry_key, event.registry_value, event.dns_query, event.target_process, event.category, primaryDetection?.title, primaryDetection?.rule_id]
         .filter(Boolean).join(" ").toLowerCase();
       const matchesSeverity = severity === "all" || (severity === "unclassified" ? !primaryDetection : primaryDetection?.severity === severity);
       const matchesState = detectionState === "all" || (detectionState === "detected" ? event.detections.length > 0 : event.detections.length === 0);

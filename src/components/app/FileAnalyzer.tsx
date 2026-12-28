@@ -9,7 +9,7 @@ import type { FileAnalysis } from "@/types/siberai-api";
 const MAX_FILE_MB = 20;
 const SAMPLE = "/sample-sysmon.xml";
 const EXPORT_COMMAND =
-  'wevtutil qe Microsoft-Windows-Sysmon/Operational /q:"*[System[(EventID=1 or EventID=3 or EventID=11 or EventID=13 or EventID=22)]]" /c:5000 /rd:true /f:xml > sysmon.xml';
+  String.raw`wevtutil qe Microsoft-Windows-Sysmon/Operational /q:"*[System[(EventID=1 or EventID=3 or EventID=8 or EventID=11 or EventID=13 or EventID=22)] or (System[(EventID=10)] and EventData[Data[@Name='TargetImage']='C:\Windows\system32\lsass.exe' or Data[@Name='TargetImage']='C:\Windows\System32\lsass.exe' or Data[@Name='TargetImage']='C:\WINDOWS\system32\lsass.exe' or Data[@Name='TargetImage']='C:\WINDOWS\System32\lsass.exe' or Data[@Name='TargetImage']='C:\windows\system32\lsass.exe' or Data[@Name='TargetImage']='C:\windows\System32\lsass.exe'])]" /c:5000 /rd:true /f:xml > sysmon.xml`;
 
 const ERRORS: Record<string, { title: string; text: string }> = {
   evtx: { title: "This is an .evtx file", text: "The engine reads XML. Export the events again with the command below." },
@@ -185,7 +185,7 @@ function Results({ name, result, onReset }: { name: string; result: FileAnalysis
 
   const skipped = [
     result.damaged > 0 && `${plural(result.damaged, "damaged event")} skipped.`,
-    result.unsupported > 0 && `${plural(result.unsupported, "event")} of other types skipped.`,
+    result.unsupported > 0 && `${plural(result.unsupported, "event")} skipped because no rule uses them.`,
   ].filter(Boolean).join(" ");
   const until = summary.last_event_at !== result.first_event_at && summary.last_event_at && formatDateTime(summary.last_event_at);
   const totals = [

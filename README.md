@@ -12,8 +12,8 @@ The engine is written in Python. A FastAPI service exposes its results, and a Ne
 
 ```
 Sysmon event log
-  → normalize      5 kinds of Sysmon events become one event format
-  → detect         38 rules run against the events they apply to
+  → normalize      7 kinds of Sysmon events become one event format
+  → detect         42 rules run against the events they apply to
   → correlate      a process, its parents and its children join one incident, within 15 minutes
   → analyze        a deterministic decision engine gives a verdict, reasons and next steps
   → store          SQLite
@@ -112,6 +112,10 @@ The engine runs in the browser with [Pyodide](https://pyodide.org), so the file 
 | `DET-REG-004` | Windows logging turned off or redirected in the registry | High | T1562.002 |
 | `DET-REG-005` | Logon script set in the registry | High | T1037.001 |
 | `DET-REG-006` | Service set to start a script tool | High | T1543.003 |
+| `DET-INJECT-001` | Program started code in another program | Medium | T1055 |
+| `DET-INJECT-002` | Code injected into another program | High | T1055, T1055.001 |
+| `DET-CRED-005` | Program can read LSASS memory | Medium | T1003.001 |
+| `DET-CRED-006` | LSASS memory read in a suspicious way | Critical | T1003.001 |
 
 The file, registry and DNS rules look at what a program did, so they also catch attacks that never show up in a command line.
 
@@ -119,9 +123,9 @@ Rules check the name stored inside a program as well as its file name, so renami
 
 ## Tested against recorded attacks
 
-The engine was run on 121 recordings of real attack techniques from [Security Datasets](https://github.com/OTRF/Security-Datasets) (commit `d9d40ef`), which were made in a lab. Together they hold about 81,000 Sysmon events of the five kinds the engine reads.
+The engine was run on 121 recordings of real attack techniques from [Security Datasets](https://github.com/OTRF/Security-Datasets) (commit `d9d40ef`), which were made in a lab. Together they hold about 341,000 Sysmon events of the kinds the engine reads.
 
-The recordings were split before anything was measured. The new rules were written from the first group only. The second group was kept aside and measured once, after the rules were finished.
+The recordings were split before anything was measured. 17 rules were written from the first group only. The second group was kept aside and measured once, after the rules were finished.
 
 | Recordings that opened an incident | Before | After |
 |---|---|---|
@@ -130,11 +134,12 @@ The recordings were split before anything was measured. The new rules were writt
 
 The second row is the fair one. Even so, some attacks in it are close variants of attacks in the first group, so expect less on attacks that look different.
 
+The rules for injected code and LSASS memory came later, when both groups had already been seen. With them, 68 of the 121 recordings open an incident. That shows they work on these recordings, but it is not a fair test like the one above.
+
 An incident here means the engine noticed the attack, not that it named the exact technique. The recordings are attacks, so they do not show how often the engine raises false alarms on an ordinary computer.
 
 Most of what it still misses is one of these:
 
-- code injected into another program, or a program reading LSASS memory. Sysmon records both, but the engine does not read those events yet
 - commands that are also ordinary, such as `net user`
 - attacks where the attacker was already inside when the recording started
 
@@ -144,6 +149,8 @@ Most of what it still misses is one of these:
 |---|---|
 | 1 | Process started |
 | 3 | Network connection |
+| 8 | Code started in another program |
+| 10 | Program opened by another program. Only access that can read LSASS memory is kept |
 | 11 | File created |
 | 13 | Registry value set |
 | 22 | DNS query |
@@ -158,7 +165,7 @@ An event joins an open incident when it comes from:
 - a child of a detected process, or a child of that child
 - a detected process that shares a parent with the incident
 
-Ordinary file, registry and DNS events join only when their process is suspicious, up to 50 of each kind per process. Events that match a rule always join.
+Ordinary events of types 8, 10, 11, 13 and 22 join only when their process is suspicious, up to 50 of each kind per process. Events that match a rule always join.
 
 `explorer.exe`, `services.exe` and similar programs start almost everything, so sharing one of them as a parent does not count.
 
@@ -236,7 +243,7 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-190 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
+202 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
 
 `npm test` checks that the engine gives the same result in the browser's Python as in normal Python.
 

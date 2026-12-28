@@ -25,6 +25,8 @@ const TECHNIQUES: Record<string, string> = {
   "T1036.003": "Renamed system tools",
   "T1037.001": "Logon script",
   "T1053.005": "Scheduled task",
+  "T1055": "Process injection",
+  "T1055.001": "DLL injection",
   "T1059": "Command and script interpreter",
   "T1059.001": "PowerShell",
   "T1070.001": "Clear Windows event logs",
@@ -63,6 +65,8 @@ const CATEGORIES: Record<string, string> = {
   file_creation: "File created",
   registry_change: "Registry value set",
   dns_query: "DNS lookup",
+  remote_thread: "Code started in another program",
+  process_access: "Memory opened",
 };
 
 export function categoryName(category: string) {
@@ -82,6 +86,10 @@ export function describeActivity(event: ApiSecurityEvent) {
       return `set ${event.registry_key ?? "a registry value"}`;
     case "dns_query":
       return `looked up ${event.dns_query ?? "an unknown name"}`;
+    case "remote_thread":
+      return `started code in ${event.target_process ?? "an unknown program"}`;
+    case "process_access":
+      return `opened the memory of ${event.target_process ?? "an unknown program"}`;
     default:
       return "started";
   }

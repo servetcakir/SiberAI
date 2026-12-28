@@ -47,6 +47,9 @@ class StoredEvent:
     registry_value: str | None
     dns_query: str | None
     dns_answer: str | None
+    target_process: str | None
+    thread_start: str | None
+    access_rights: str | None
     raw: dict[str, Any] | None
     created_at: datetime
 
@@ -241,6 +244,9 @@ class SQLiteStorage:
             "registry_value": "TEXT",
             "dns_query": "TEXT",
             "dns_answer": "TEXT",
+            "target_process": "TEXT",
+            "thread_start": "TEXT",
+            "access_rights": "TEXT",
         }
         for column, column_type in additions.items():
             if column not in existing:
@@ -278,6 +284,7 @@ class SQLiteStorage:
             event.source_hostname, event.destination_hostname,
             event.parent_process_guid, event.original_file_name, event.file_path,
             event.registry_key, event.registry_value, event.dns_query, event.dns_answer,
+            event.target_process, event.thread_start, event.access_rights,
             json.dumps(event.raw, sort_keys=True), created_at,
         )
         return self._insert(
@@ -287,8 +294,8 @@ class SQLiteStorage:
                 process_guid, process_id, source_port, destination_port, protocol,
                 initiated, source_hostname, destination_hostname, parent_process_guid,
                 original_file_name, file_path, registry_key, registry_value, dns_query, dns_answer,
-                raw_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                target_process, thread_start, access_rights, raw_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             values,
             "event",
         )
@@ -642,7 +649,8 @@ def _stored_event(row: sqlite3.Row) -> StoredEvent:
         source_hostname=row["source_hostname"], destination_hostname=row["destination_hostname"],
         parent_process_guid=row["parent_process_guid"], original_file_name=row["original_file_name"],
         file_path=row["file_path"], registry_key=row["registry_key"], registry_value=row["registry_value"],
-        dns_query=row["dns_query"], dns_answer=row["dns_answer"],
+        dns_query=row["dns_query"], dns_answer=row["dns_answer"], target_process=row["target_process"],
+        thread_start=row["thread_start"], access_rights=row["access_rights"],
         raw=json.loads(row["raw_json"]),
         created_at=_parse_datetime(row["created_at"]),
     )

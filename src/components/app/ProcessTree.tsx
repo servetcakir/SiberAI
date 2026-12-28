@@ -13,6 +13,8 @@ export function ProcessTree({ nodes, linkEvents = true }: { nodes: ApiProcessNod
         const indent = Math.min(node.depth, MAX_INDENT);
         const activity = [...node.connections, ...node.activity].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
         const detected = node.detections.length > 0;
+        // One program can trigger the same rule many times, so show each rule once.
+        const rules = [...Map.groupBy(node.detections, (item) => item.rule_id).values()];
         const decoded = node.detections.map((item) => item.evidence.decoded_command).find((item) => typeof item === "string");
         return (
           <li
@@ -51,10 +53,10 @@ export function ProcessTree({ nodes, linkEvents = true }: { nodes: ApiProcessNod
               )}
               {detected && (
                 <ul className="mt-2.5 space-y-1.5">
-                  {node.detections.map((detection) => (
-                    <li key={detection.detection_id} className="flex items-start gap-2 text-sm text-foreground">
+                  {rules.map(([detection, ...repeats]) => (
+                    <li key={detection.rule_id} className="flex items-start gap-2 text-sm text-foreground">
                       <SeverityBadge severity={detection.severity} />
-                      <span>{detection.title}</span>
+                      <span>{detection.title}{repeats.length > 0 && <span className="text-muted">, {repeats.length + 1} times</span>}</span>
                     </li>
                   ))}
                 </ul>

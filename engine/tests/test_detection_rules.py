@@ -45,7 +45,8 @@ class DetectionRuleTests(unittest.TestCase):
             ("DET-DEFENSE-003", {"process": "update.exe", "original_file_name": "PowerShell.EXE"}),
             ("DET-IMPACT-001", {"process": "vssadmin.exe", "command_line": "vssadmin delete shadows /all"}),
         ]
-        activity = {"DET-FILE-001", "DET-FILE-002", "DET-REG-001", "DET-REG-002", "DET-REG-003", "DET-DNS-001"}
+        activity = {"DET-FILE-001", "DET-FILE-002", "DET-REG-001", "DET-REG-002", "DET-REG-003", "DET-DNS-001",
+                    "DET-CRED-005", "DET-CRED-006", "DET-INJECT-001", "DET-INJECT-002"}
         self.assertEqual({rule for rule, _ in samples} | activity | set(TECHNIQUE_CASES), set(RULE_FAMILY_MAP))
         self.assertEqual({rule for rule, _ in samples} | activity | set(TECHNIQUE_CASES), set(_RULE_REASONS))
         for expected, event in samples:

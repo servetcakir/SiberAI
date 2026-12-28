@@ -33,6 +33,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ ev
     { label: "New data", value: event.registry_value },
     { label: "Name looked up", value: event.dns_query },
     { label: "Answer", value: event.dns_answer },
+    { label: "Other program", value: event.target_process },
+    { label: "Code started at", value: event.thread_start },
+    { label: "Access rights", value: event.access_rights },
   ].filter((item): item is { label: string; value: string } => item.value !== null);
   return <main className="mx-auto min-h-screen max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
     <Link href="/app/security-events" className="inline-flex items-center gap-2 text-sm text-muted hover:text-accent focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><span aria-hidden="true">←</span> Back to Security Events</Link>

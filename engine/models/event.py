@@ -8,9 +8,11 @@ NETWORK_CONNECTION = "network_connection"
 FILE_CREATION = "file_creation"
 REGISTRY_CHANGE = "registry_change"
 DNS_QUERY = "dns_query"
+REMOTE_THREAD = "remote_thread"
+PROCESS_ACCESS = "process_access"
 
 # Programs do these all the time, so one alone says little about the program.
-ROUTINE_CATEGORIES = frozenset({FILE_CREATION, REGISTRY_CHANGE, DNS_QUERY})
+ROUTINE_CATEGORIES = frozenset({FILE_CREATION, REGISTRY_CHANGE, DNS_QUERY, REMOTE_THREAD, PROCESS_ACCESS})
 
 
 @dataclass(slots=True)
@@ -43,4 +45,8 @@ class SecurityEvent:
     registry_value: str | None = None
     dns_query: str | None = None
     dns_answer: str | None = None
+    target_process: str | None = None
+    # Where a remote thread starts, such as "KERNEL32.DLL!LoadLibraryA".
+    thread_start: str | None = None
+    access_rights: str | None = None
     raw: dict[str, Any] | None = None

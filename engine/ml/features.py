@@ -67,6 +67,10 @@ RULE_FAMILY_MAP: dict[str, str] = {
     "DET-REG-004": "defense_evasion",
     "DET-REG-005": "persistence",
     "DET-REG-006": "persistence",
+    "DET-CRED-005": "credential_access",
+    "DET-CRED-006": "credential_access",
+    "DET-INJECT-001": "code_injection",
+    "DET-INJECT-002": "code_injection",
 }
 
 RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
@@ -98,6 +102,8 @@ RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {
     "DET-REG-004": "has_security_control_impairment",
     "DET-REG-005": "has_persistence",
     "DET-REG-006": "has_persistence",
+    "DET-CRED-005": "has_credential_access",
+    "DET-CRED-006": "has_credential_access",
 }
 
 

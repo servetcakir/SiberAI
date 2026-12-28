@@ -29,6 +29,7 @@ class ReasonCode(str, Enum):
     KNOWN_ATTACK_TOOL = "known_attack_tool"
     WEB_SERVER_COMMAND = "web_server_command"
     LATERAL_MOVEMENT = "lateral_movement"
+    CODE_INJECTION = "code_injection"
     CORRELATED_NETWORK_ACTIVITY = "correlated_network_activity"
     MULTIPLE_HIGH_CONFIDENCE_DETECTIONS = "multiple_high_confidence_detections"
     CRITICAL_DETECTION_PRESENT = "critical_detection_present"

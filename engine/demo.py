@@ -15,7 +15,7 @@ from xml.sax.saxutils import escape
 
 from engine.analysis.process_tree import ProcessNode, build_process_tree
 from engine.ingestion.sysmon_xml import EVENT_NAMESPACE
-from engine.models.event import FILE_CREATION, REGISTRY_CHANGE
+from engine.models.event import FILE_CREATION, PROCESS_ACCESS, REGISTRY_CHANGE, REMOTE_THREAD
 from engine.storage.sqlite import SQLiteStorage, StoredEvent
 from engine.watch import SysmonWatch
 
@@ -149,6 +149,10 @@ def describe_activity(event: StoredEvent) -> str:
         return f"created {event.file_path or 'a file'}"
     if event.category == REGISTRY_CHANGE:
         return f"set {event.registry_key or 'a registry value'}"
+    if event.category == REMOTE_THREAD:
+        return f"started code in {event.target_process or 'an unknown program'}"
+    if event.category == PROCESS_ACCESS:
+        return f"opened the memory of {event.target_process or 'an unknown program'}"
     return f"looked up {event.dns_query or 'an unknown name'}"
 
 

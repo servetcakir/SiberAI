@@ -2,17 +2,22 @@ from datetime import datetime, timezone
 from pathlib import PureWindowsPath
 from typing import Any
 
+from engine.ingestion.sysmon_xml import UnsupportedEventError
 from engine.models.event import (
     DNS_QUERY,
     FILE_CREATION,
     NETWORK_CONNECTION,
+    PROCESS_ACCESS,
     PROCESS_CREATION,
     REGISTRY_CHANGE,
+    REMOTE_THREAD,
     SecurityEvent,
 )
 
 
 _EMPTY_GUID = "{00000000-0000-0000-0000-000000000000}"
+_UNKNOWN_PROCESS = "<unknown process>"
+_READ_MEMORY = 0x10
 
 
 def _required_text(data: dict[str, Any], field: str) -> str:
@@ -184,9 +189,50 @@ def normalize_dns_query(data: dict[str, Any]) -> SecurityEvent:
     )
 
 
+def _as_source(data: dict[str, Any], category: str, **fields: Any) -> SecurityEvent:
+    """Build an event in which one process acts on another. The acting process is the event's process."""
+
+    source = {name: data[f"Source{name}"] for name in ("Image", "ProcessId", "User") if f"Source{name}" in data}
+    # Sysmon spells this field differently in events 8 and 10.
+    source["ProcessGuid"] = data.get("SourceProcessGuid") or data.get("SourceProcessGUID")
+    target = known_text(data, "TargetImage")
+    event = _process_activity(
+        {**data, **source}, category,
+        target_process=None if target == _UNKNOWN_PROCESS else _windows_process_name(target), **fields,
+    )
+    event.raw = dict(data)
+    return event
+
+
+def normalize_remote_thread(data: dict[str, Any]) -> SecurityEvent:
+    """Normalize parsed Sysmon Event ID 8 fields into a SecurityEvent."""
+
+    module, function = _windows_process_name(known_text(data, "StartModule")), known_text(data, "StartFunction")
+    return _as_source(data, REMOTE_THREAD, thread_start="!".join(filter(None, (module, function))) or None)
+
+
+def normalize_process_access(data: dict[str, Any]) -> SecurityEvent:
+    """Normalize parsed Sysmon Event ID 10 fields into a SecurityEvent.
+
+    Windows programs open each other all the time. Only access that can read the memory of LSASS,
+    which holds passwords, is kept.
+    """
+
+    rights = known_text(data, "GrantedAccess")
+    try:
+        can_read = bool(int(rights or "0", 16) & _READ_MEMORY)
+    except ValueError as error:
+        raise ValueError(f"Invalid Sysmon GrantedAccess: {rights!r}") from error
+    if not can_read or (_windows_process_name(known_text(data, "TargetImage")) or "").casefold() != "lsass.exe":
+        raise UnsupportedEventError("Only process access that can read LSASS memory is used")
+    return _as_source(data, PROCESS_ACCESS, access_rights=rights)
+
+
 _NORMALIZERS = {
     "1": normalize_process_create,
     "3": normalize_network_connection,
+    "8": normalize_remote_thread,
+    "10": normalize_process_access,
     "11": normalize_file_creation,
     "13": normalize_registry_change,
     "22": normalize_dns_query,

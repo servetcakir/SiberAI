@@ -10,6 +10,7 @@ from engine.ingestion.windows_event_log import (
     collect_recent_sysmon_events,
     collect_sysmon_events_after,
     split_event_xml,
+    supported_event_query,
 )
 from engine.tests.test_sysmon_xml import sysmon_xml
 
@@ -83,7 +84,7 @@ class WindowsEventLogTests(unittest.TestCase):
         run_mock.return_value = subprocess.CompletedProcess([], 0, stdout="", stderr="")
         collect_recent_sysmon_events(limit=8)
         command = run_mock.call_args.args[0]
-        self.assertIn("/q:*[System[(EventID=1 or EventID=3 or EventID=11 or EventID=13 or EventID=22)]]", command)
+        self.assertIn(f"/q:{supported_event_query()}", command)
         self.assertIn("/c:8", command)
         self.assertIs(run_mock.call_args.kwargs["shell"], False)
 

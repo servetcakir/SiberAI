@@ -46,6 +46,9 @@ class EventResponse(ApiModel):
     registry_value: str | None
     dns_query: str | None
     dns_answer: str | None
+    target_process: str | None
+    thread_start: str | None
+    access_rights: str | None
 
 
 class DetectionResponse(ApiModel):

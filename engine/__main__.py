@@ -5,7 +5,7 @@ from pathlib import Path
 from engine.demo import run_demo
 from engine.detection.engine import detect
 from engine.ingestion.sysmon import normalize_sysmon_event
-from engine.ingestion.sysmon_xml import SysmonXmlError, parse_sysmon_xml
+from engine.ingestion.sysmon_xml import SysmonXmlError, UnsupportedEventError, parse_sysmon_xml
 from engine.ingestion.windows_event_log import (
     SYSMON_CHANNEL,
     WindowsEventLogError,
@@ -33,7 +33,7 @@ def _print_event(event: SecurityEvent, detections: list[Detection]) -> int:
             source = _network_endpoint(event.source_ip, event.source_port)
             destination = _network_endpoint(event.destination_ip, event.destination_port)
             print(f"[OK] {event.host or 'unknown host'} | NETWORK | {event.process or 'unknown process'} | {source} -> {destination}")
-        elif target := event.file_path or event.registry_key or event.dns_query:
+        elif target := event.file_path or event.registry_key or event.dns_query or event.target_process:
             kind = event.category.split("_")[0].upper()
             print(f"[OK] {event.host or 'unknown host'} | {kind} | {event.process or 'unknown process'} | {target}")
         else:
@@ -62,7 +62,7 @@ def run_watch(interval: float, *, monitor: SysmonWatch | None = None) -> tuple[i
     detection_count = 0
     print("SiberAI Engine")
     print(f"Monitoring: {SYSMON_CHANNEL}")
-    print("Event types: process start (1), network connection (3), file created (11), registry value set (13), DNS query (22)")
+    print("Event types: process start (1), network connection (3), remote thread (8), LSASS memory access (10), file created (11), registry value set (13), DNS query (22)")
     print("Status: watching for new events...")
     print("Press Ctrl+C to stop.")
 
@@ -164,6 +164,8 @@ def main() -> int:
     for xml in xml_events:
         try:
             event = normalize_sysmon_event(parse_sysmon_xml(xml))
+        except UnsupportedEventError:
+            continue
         except (ValueError, SysmonXmlError) as error:
             print(f"Skipped invalid Sysmon event: {error}")
             continue
