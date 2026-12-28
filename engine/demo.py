@@ -1,4 +1,4 @@
-"""Replay a made-up attack through the real pipeline. It works without Windows or Sysmon.
+"""Replay a simulated attack through the real pipeline. It works without Windows or Sysmon.
 
 The events only describe commands. Nothing in this file runs them.
 """
@@ -140,7 +140,7 @@ def run_demo(database: Path | None) -> None:
 
     with SQLiteStorage(database) as storage:
         count = load_demo(storage, datetime.now(timezone.utc) - timedelta(minutes=6))
-        print("SiberAI demo. Every event below is made up and nothing was run.")
+        print("SiberAI demo. The attack below is simulated. No command was run.")
         incidents = sorted(storage.recent_incidents(), key=lambda item: item.risk_score, reverse=True)
         print(f"{count} events, {len(incidents)} incidents\n")
         for incident in incidents:

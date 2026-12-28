@@ -106,7 +106,7 @@ def main() -> int:
     parser.add_argument("--watch", action="store_true", help="Watch for new supported Sysmon events")
     parser.add_argument("--interval", type=_positive_interval, default=1.0, help="Watch polling interval in seconds (default: 1)")
     parser.add_argument("--recent", action="store_true", help="Show recent persisted detections")
-    parser.add_argument("--demo", action="store_true", help="Replay a made-up attack. Works on any system")
+    parser.add_argument("--demo", action="store_true", help="Replay a simulated attack. Works on any system")
     parser.add_argument("--database", help="SQLite database path (default: data/siberai.db, or data/demo.db with --demo)")
     args = parser.parse_args()
 

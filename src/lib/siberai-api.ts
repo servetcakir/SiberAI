@@ -14,7 +14,7 @@ import type {
 
 const API_REQUEST_TIMEOUT_MS = 5000;
 
-// Written by `python -m engine.demo`. It holds the engine's real output for a made-up attack.
+// Written by `python -m engine.demo`. It holds the engine's real output for a simulated attack.
 const DEMO = demoSnapshot as unknown as {
   summary: ApiSummary;
   events: ApiSecurityEventDetail[];

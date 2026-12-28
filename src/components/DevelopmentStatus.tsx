@@ -42,7 +42,7 @@ export function DevelopmentStatus() {
             <p className="mt-4 leading-relaxed text-muted">
               SiberAI is at version 0.1. The detection engine, its API and the
               dashboard work. This website has no engine behind it, so its console
-              shows the engine&apos;s output for a made-up attack.
+              shows the engine&apos;s output for a simulated attack.
             </p>
             <p className="mt-4 leading-relaxed text-muted">
               No machine-learning model has been trained yet. Only the feature

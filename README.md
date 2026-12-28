@@ -24,7 +24,7 @@ Only a high or critical detection opens an incident. Every verdict is marked for
 
 ## Try it
 
-You don't need Windows. This replays a made-up attack through the whole engine:
+You don't need Windows. This replays a simulated attack through the whole engine:
 
 ```bash
 python -m engine --demo
@@ -60,7 +60,7 @@ explorer.exe (not part of the incident)
           [HIGH] Windows event log cleared
 ```
 
-The demo only describes these commands. It never runs them. The [console on siberai.dev](https://siberai.dev/app/incidents) shows the same incident.
+The attack is simulated, so none of these commands ever run. The [console on siberai.dev](https://siberai.dev/app/incidents) shows the same incident.
 
 Confidence values are fixed heuristics, not probabilities from a trained model.
 
@@ -124,7 +124,7 @@ On Windows, in a terminal that can read the Sysmon log:
 python -m engine --count 20   # check the 20 most recent events, without saving them
 python -m engine --watch      # watch for new events and save the results
 python -m engine --recent     # list saved detections
-python -m engine --demo       # replay a made-up attack, on any system
+python -m engine --demo       # replay a simulated attack, on any system
 ```
 
 Results are saved to `data/siberai.db`. Use `--database` to choose another file.
@@ -183,7 +183,7 @@ engine/
   analysis/      decision engine and process tree
   storage/       SQLite schema and queries
   api/           FastAPI service
-  demo.py        the made-up attack
+  demo.py        the simulated attack
   ml/            feature extraction for future models
   tests/
 src/             Next.js website and dashboard
