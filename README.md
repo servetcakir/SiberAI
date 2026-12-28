@@ -13,7 +13,7 @@ The engine is written in Python. A FastAPI service exposes its results, and a Ne
 ```
 Sysmon event log
   → normalize      5 kinds of Sysmon events become one event format
-  → detect         21 rules run against the events they apply to
+  → detect         38 rules run against the events they apply to
   → correlate      a process, its parents and its children join one incident, within 15 minutes
   → analyze        a deterministic decision engine gives a verdict, reasons and next steps
   → store          SQLite
@@ -95,10 +95,48 @@ The engine runs in the browser with [Pyodide](https://pyodide.org), so the file 
 | `DET-REG-002` | Run key set to start a script tool | High | T1547.001 |
 | `DET-REG-003` | Defender protection turned off in the registry | High | T1562.001 |
 | `DET-DNS-001` | Script tool looking up an internet address | Medium | T1071.004 |
+| `DET-CRED-003` | Windows password store copied | Critical | T1003.002, T1003.003, T1003.004 |
+| `DET-CRED-004` | Credential theft command used | Critical | T1003, T1558 |
+| `DET-TOOL-001` | Known attack tool used | High | T1588.002 |
+| `DET-DEFENSE-004` | Windows logging turned off by a command | High | T1562.002 |
+| `DET-LOL-004` | Bitsadmin downloaded a file | High | T1197, T1105 |
+| `DET-LOL-005` | Windows tool used to run outside code | High | T1218 |
+| `DET-LOL-006` | Help file started a command tool | High | T1218.001 |
+| `DET-PS-004` | PowerShell unpacked and ran hidden code | High | T1059.001, T1027 |
+| `DET-PERSIST-003` | Scheduled task runs hidden or remote code | High | T1053.005 |
+| `DET-PERSIST-004` | Service command starts a script tool | High | T1543.003 |
+| `DET-LATERAL-001` | Task created on another computer as SYSTEM | High | T1053.005, T1021.002 |
+| `DET-WEB-001` | Web server started a command tool | High | T1505.003, T1059 |
+| `DET-FILE-003` | Script added to the Startup folder | High | T1547.001 |
+| `DET-FILE-004` | Program copied in from another computer | High | T1021.002, T1570 |
+| `DET-REG-004` | Windows logging turned off or redirected in the registry | High | T1562.002 |
+| `DET-REG-005` | Logon script set in the registry | High | T1037.001 |
+| `DET-REG-006` | Service set to start a script tool | High | T1543.003 |
 
 The file, registry and DNS rules look at what a program did, so they also catch attacks that never show up in a command line.
 
 Rules check the name stored inside a program as well as its file name, so renaming `powershell.exe` does not hide it. Encoded PowerShell commands are decoded and checked too, but never run.
+
+## Tested against recorded attacks
+
+The engine was run on 121 recordings of real attack techniques from [Security Datasets](https://github.com/OTRF/Security-Datasets) (commit `d9d40ef`), which were made in a lab. Together they hold about 81,000 Sysmon events of the five kinds the engine reads.
+
+The recordings were split before anything was measured. The new rules were written from the first group only. The second group was kept aside and measured once, after the rules were finished.
+
+| Recordings that opened an incident | Before | After |
+|---|---|---|
+| Used to write the rules (80) | 11 | 45 |
+| Kept aside (41) | 6 | 15 |
+
+The second row is the fair one. Even so, some attacks in it are close variants of attacks in the first group, so expect less on attacks that look different.
+
+An incident here means the engine noticed the attack, not that it named the exact technique. The recordings are attacks, so they do not show how often the engine raises false alarms on an ordinary computer.
+
+Most of what it still misses is one of these:
+
+- code injected into another program, or a program reading LSASS memory. Sysmon records both, but the engine does not read those events yet
+- commands that are also ordinary, such as `net user`
+- attacks where the attacker was already inside when the recording started
 
 ## Sysmon events
 
@@ -198,7 +236,7 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-186 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
+190 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
 
 `npm test` checks that the engine gives the same result in the browser's Python as in normal Python.
 

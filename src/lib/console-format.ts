@@ -15,8 +15,15 @@ export const VERDICTS: Record<ApiVerdict, { label: string; style: string }> = {
 };
 
 const TECHNIQUES: Record<string, string> = {
+  "T1003": "Credential dumping",
   "T1003.001": "LSASS memory",
+  "T1003.002": "Local password store (SAM)",
+  "T1003.003": "Domain password database",
+  "T1003.004": "LSA secrets",
+  "T1021.002": "Windows shared folders",
+  "T1027": "Hidden or packed code",
   "T1036.003": "Renamed system tools",
+  "T1037.001": "Logon script",
   "T1053.005": "Scheduled task",
   "T1059": "Command and script interpreter",
   "T1059.001": "PowerShell",
@@ -24,12 +31,21 @@ const TECHNIQUES: Record<string, string> = {
   "T1071.004": "DNS",
   "T1105": "Tool transfer",
   "T1140": "Decode hidden files",
+  "T1197": "BITS jobs",
   "T1204.002": "User opened a malicious file",
+  "T1218": "Trusted tools running other code",
+  "T1218.001": "Help files",
   "T1218.005": "Mshta",
   "T1218.011": "Rundll32",
   "T1490": "Prevent system recovery",
+  "T1505.003": "Web shell",
+  "T1543.003": "Windows service",
   "T1547.001": "Registry Run keys",
+  "T1558": "Kerberos tickets",
   "T1562.001": "Turn off security tools",
+  "T1562.002": "Turn off Windows logging",
+  "T1570": "Copy tools between computers",
+  "T1588.002": "Attack tools",
 };
 
 export function techniqueName(id: string) {
