@@ -45,6 +45,10 @@ export default function OverviewPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <p role="note" className="mb-6 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm leading-6 text-amber-200">
+        <strong className="font-semibold">Sample data.</strong> Every number, host and event on this page is made up to
+        preview the design. It is not connected to the SiberAI engine yet.
+      </p>
       <header className="mb-6 flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">Security Operations</p>
