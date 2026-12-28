@@ -21,6 +21,7 @@ from engine.watch import SysmonWatch
 
 DEFAULT_DEMO_DATABASE = Path("data/demo.db")
 SNAPSHOT = Path("src/lib/demo-snapshot.json")
+SAMPLE_FILE = Path("public/sample-sysmon.xml")
 SNAPSHOT_START = datetime(2026, 12, 1, 14, 0, tzinfo=timezone.utc)
 
 _SYSTEM = "C:\\Windows\\System32\\"
@@ -234,6 +235,12 @@ def _with_fixed_times(value: Any, moment: str) -> Any:
     return value
 
 
+def sample_file_text() -> str:
+    """The demo as an exported event file, to try the website's file analysis."""
+
+    return "<Events>\n" + "\n".join(demo_events(SNAPSHOT_START)) + "\n</Events>\n"
+
+
 def snapshot_text() -> str:
     return json.dumps(build_snapshot(), indent=1, sort_keys=True) + "\n"
 
@@ -243,4 +250,5 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=SNAPSHOT)
     output = parser.parse_args().output
     output.write_text(snapshot_text(), encoding="utf-8")
-    print(f"Wrote {output}")
+    SAMPLE_FILE.write_text(sample_file_text(), encoding="utf-8")
+    print(f"Wrote {output} and {SAMPLE_FILE}")

@@ -3,13 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prepare-analyzer": "node scripts/prepare-analyzer.mjs",
+    "predev": "npm run prepare-analyzer",
     "dev": "next dev",
+    "prebuild": "npm run prepare-analyzer",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "pretest": "npm run prepare-analyzer",
+    "test": "node --test scripts/test-analyzer.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
+    "pyodide": "314.0.8",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

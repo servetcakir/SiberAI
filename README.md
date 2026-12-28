@@ -64,6 +64,12 @@ The attack is simulated, so none of these commands ever run. The [console on sib
 
 Confidence values are fixed heuristics, not probabilities from a trained model.
 
+## Analyze your own events
+
+[siberai.dev/app/analyze](https://siberai.dev/app/analyze) runs the engine on a Sysmon XML file, up to 20 MB and 10,000 events. The page shows the command that creates one on Windows, and has a sample file.
+
+The engine runs in the browser with [Pyodide](https://pyodide.org), so the file is never uploaded. It is the same Python code as the rest of the project, not a second version.
+
 ## Detection rules
 
 | Rule | Detects | Severity | MITRE ATT&CK |
@@ -125,6 +131,7 @@ Ordinary file, registry and DNS events join only when their process is suspiciou
 | Sysmon collection, normalization, detection, correlation, analysis | Working |
 | SQLite storage and REST API | Working |
 | Dashboard: Overview, Incidents, Security Events | Working. Shows bundled demo data when no API address is set |
+| Analyze a file | Working. Runs the engine in the browser |
 | Machine learning | Feature extraction only. No model has been trained |
 
 ## Run it
@@ -191,9 +198,11 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-157 tests cover the rules, normalization, correlation, analysis, storage, API and demo. GitHub Actions runs them on Linux and Windows.
+186 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
 
-If you change the rules or the demo, update the website's demo data with `python -m engine.demo`.
+`npm test` checks that the engine gives the same result in the browser's Python as in normal Python.
+
+If you change the rules or the demo, update the website's demo data and sample file with `python -m engine.demo`.
 
 ## Project layout
 
@@ -205,8 +214,11 @@ engine/
   analysis/      decision engine and process tree
   storage/       SQLite schema and queries
   api/           FastAPI service
+  file_analysis.py analysis of one exported file
   demo.py        the simulated attack
   ml/            feature extraction for future models
   tests/
+public/analyzer/ runs the engine in the browser
+scripts/         prepares and tests the browser version
 src/             Next.js website and dashboard
 ```

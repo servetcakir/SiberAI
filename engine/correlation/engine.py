@@ -81,6 +81,14 @@ def correlate(
     if created:
         _attach_earlier_activity(incident.incident_id, event, ancestors, storage)
 
+    if not detections:
+        # Without a new detection only the time changes, and reading a large incident again is slow.
+        storage.update_incident(
+            incident.incident_id, title=incident.title, severity=incident.severity,
+            risk_score=incident.risk_score, updated_at=datetime.now(timezone.utc),
+        )
+        return CorrelationResult(storage.get_incident(incident.incident_id), event_attached=event_attached)
+
     detail = storage.get_incident_detail(incident.incident_id)
     if detail is None:
         return CorrelationResult(None)

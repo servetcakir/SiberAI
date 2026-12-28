@@ -56,7 +56,10 @@ export function VerdictText({ verdict }: { verdict: ApiVerdict | null }) {
   return <span className={`font-medium ${VERDICTS[verdict].style}`}>{VERDICTS[verdict].label}</span>;
 }
 
-export function IncidentList({ incidents }: { incidents: ApiIncident[] }) {
+const INCIDENT_LINK = "text-left font-medium text-foreground after:absolute after:inset-0 hover:text-accent focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent";
+
+/** Each incident links to its page, or calls onOpen when it has no page of its own. */
+export function IncidentList({ incidents, onOpen }: { incidents: ApiIncident[]; onOpen?: (incidentId: string) => void }) {
   return (
     <ul className="divide-y divide-border">
       {incidents.map((incident) => (
@@ -64,15 +67,14 @@ export function IncidentList({ incidents }: { incidents: ApiIncident[] }) {
           <div className="min-w-0 flex-1 basis-72">
             <div className="flex flex-wrap items-center gap-3">
               <SeverityBadge severity={incident.severity} />
-              <Link
-                href={`/app/incidents/${encodeURIComponent(incident.incident_id)}`}
-                className="font-medium text-foreground after:absolute after:inset-0 hover:text-accent focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent"
-              >
-                {incident.title}
-              </Link>
+              {onOpen ? (
+                <button type="button" onClick={() => onOpen(incident.incident_id)} className={INCIDENT_LINK}>{incident.title}</button>
+              ) : (
+                <Link href={`/app/incidents/${encodeURIComponent(incident.incident_id)}`} className={INCIDENT_LINK}>{incident.title}</Link>
+              )}
             </div>
             <p className="mt-2 text-xs text-muted">
-              {incident.host ?? "Unknown host"}, updated {formatDateTime(incident.updated_at)}
+              {incident.host ?? "Unknown host"}{!onOpen && `, updated ${formatDateTime(incident.updated_at)}`}
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-x-6 text-sm">

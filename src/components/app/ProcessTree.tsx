@@ -6,7 +6,7 @@ import type { ApiProcessNode } from "@/types/siberai-api";
 const MAX_INDENT = 8;
 const MAX_ACTIVITY = 8;
 
-export function ProcessTree({ nodes }: { nodes: ApiProcessNode[] }) {
+export function ProcessTree({ nodes, linkEvents = true }: { nodes: ApiProcessNode[]; linkEvents?: boolean }) {
   return (
     <ol className="px-4 py-4">
       {nodes.map((node) => {
@@ -25,7 +25,7 @@ export function ProcessTree({ nodes }: { nodes: ApiProcessNode[] }) {
             <div className={`min-w-0 flex-1 border-l-2 py-3 pl-3 sm:pl-4 ${detected ? "border-red-400/70" : "border-border"}`}>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="sr-only">Level {node.depth + 1}. </span>
-                {node.event_id ? (
+                {node.event_id && linkEvents ? (
                   <Link
                     href={`/app/security-events/${encodeURIComponent(node.event_id)}`}
                     className="font-medium text-foreground underline-offset-4 hover:text-accent hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -33,7 +33,7 @@ export function ProcessTree({ nodes }: { nodes: ApiProcessNode[] }) {
                     {node.process ?? "Unknown process"}
                   </Link>
                 ) : (
-                  <span className="text-muted">{node.process ?? "Unknown process"}</span>
+                  <span className={node.in_incident ? "font-medium text-foreground" : "text-muted"}>{node.process ?? "Unknown process"}</span>
                 )}
                 {node.timestamp && (
                   <time dateTime={node.timestamp} className="text-xs tabular-nums text-muted">{formatTime(node.timestamp)}</time>
@@ -64,12 +64,16 @@ export function ProcessTree({ nodes }: { nodes: ApiProcessNode[] }) {
                   {activity.slice(0, MAX_ACTIVITY).map((event) => (
                     <li key={event.event_id} className="flex gap-3">
                       <time dateTime={event.timestamp} className="shrink-0 tabular-nums text-muted">{formatTime(event.timestamp)}</time>
-                      <Link
-                        href={`/app/security-events/${encodeURIComponent(event.event_id)}`}
-                        className="min-w-0 text-accent underline-offset-4 [overflow-wrap:anywhere] first-letter:uppercase hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      >
-                        {describeActivity(event)}
-                      </Link>
+                      {linkEvents ? (
+                        <Link
+                          href={`/app/security-events/${encodeURIComponent(event.event_id)}`}
+                          className="min-w-0 text-accent underline-offset-4 [overflow-wrap:anywhere] first-letter:uppercase hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          {describeActivity(event)}
+                        </Link>
+                      ) : (
+                        <span className="min-w-0 text-foreground/80 [overflow-wrap:anywhere] first-letter:uppercase">{describeActivity(event)}</span>
+                      )}
                     </li>
                   ))}
                   {activity.length > MAX_ACTIVITY && (

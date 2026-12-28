@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# engine and Pyodide files copied for the browser
+/public/analyzer/generated/
+
 # local SiberAI data
 /data/*.db
 /data/*.db-shm

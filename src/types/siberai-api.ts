@@ -111,3 +111,12 @@ export interface ApiSummary {
   detections_by_severity: Record<ApiSeverity, number>;
   top_rules: { rule_id: string; title: string; severity: ApiSeverity; count: number }[];
 }
+
+/** What the engine returns for a visitor's file. It runs in the browser, not behind the API. */
+export interface FileAnalysis {
+  summary: ApiSummary;
+  first_event_at: string;
+  damaged: number;
+  unsupported: number;
+  incidents: { detail: ApiIncidentDetail; analysis: ApiIncidentAnalysis }[];
+}

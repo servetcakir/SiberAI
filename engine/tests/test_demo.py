@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from engine.analysis.process_tree import build_process_tree
-from engine.demo import SNAPSHOT, load_demo, run_demo, snapshot_text
+from engine.demo import SAMPLE_FILE, SNAPSHOT, load_demo, run_demo, sample_file_text, snapshot_text
 from engine.storage.sqlite import SQLiteStorage
 
 
@@ -69,6 +69,12 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(
             SNAPSHOT.read_text(encoding="utf-8"), snapshot_text(),
             "Run `python -m engine.demo` to update the website demo data.",
+        )
+
+    def test_sample_file_matches_the_engine(self) -> None:
+        self.assertEqual(
+            SAMPLE_FILE.read_text(encoding="utf-8"), sample_file_text(),
+            "Run `python -m engine.demo` to update the sample file.",
         )
 
 

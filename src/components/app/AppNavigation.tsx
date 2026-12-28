@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { label: "Overview", href: "/app", icon: "overview" },
   { label: "Incidents", href: "/app/incidents", icon: "incidents" },
   { label: "Security Events", href: "/app/security-events", icon: "events" },
+  { label: "Analyze a file", href: "/app/analyze", icon: "file" },
   { label: "AI Analysis", icon: "analysis" },
   { label: "Assets", icon: "assets" },
   { label: "AI Analyst", icon: "analyst" },
@@ -46,6 +47,12 @@ function NavigationIcon({ name }: { name: (typeof NAV_ITEMS)[number]["icon"] }) 
         <>
           <path d="M12 3 3.5 19h17L12 3Z" {...common} />
           <path d="M12 9v4M12 16.5h.01" {...common} />
+        </>
+      )}
+      {name === "file" && (
+        <>
+          <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Z" {...common} />
+          <path d="M14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5" {...common} />
         </>
       )}
       {name === "analysis" && (

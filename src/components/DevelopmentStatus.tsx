@@ -7,6 +7,7 @@ const DEVELOPMENT_AREAS: { name: string; status: DevStatus }[] = [
   { name: "Risk scoring and verdicts", status: "Working" },
   { name: "SQLite storage and REST API", status: "Working" },
   { name: "Web dashboard", status: "Working" },
+  { name: "File analysis in the browser", status: "Working" },
   { name: "Machine learning", status: "In Development" },
   { name: "Network intrusion detection", status: "Planned" },
   { name: "AI-assisted analysis", status: "Planned" },
@@ -42,7 +43,8 @@ export function DevelopmentStatus() {
             <p className="mt-4 leading-relaxed text-muted">
               SiberAI is at version 0.1. The detection engine, its API and the
               dashboard work. This website has no engine behind it, so its console
-              shows the engine&apos;s output for a simulated attack.
+              shows the engine&apos;s output for a simulated attack. You can also
+              run the engine on your own Sysmon file, inside your browser.
             </p>
             <p className="mt-4 leading-relaxed text-muted">
               No machine-learning model has been trained yet. Only the feature

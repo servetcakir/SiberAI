@@ -424,6 +424,15 @@ class SQLiteStorage:
         rows = self._query("SELECT * FROM incidents ORDER BY updated_at DESC, incident_id ASC LIMIT ?", (limit,))
         return [self._stored_incident(row) for row in rows]
 
+    def highest_risk_incidents(self, limit: int = 20) -> list[Incident]:
+        _validate_limit(limit)
+        rows = self._query(
+            """SELECT i.* FROM incidents i JOIN events p ON p.event_id = i.primary_event_id
+               ORDER BY i.risk_score DESC, p.timestamp ASC, i.incident_id ASC LIMIT ?""",
+            (limit,),
+        )
+        return [self._stored_incident(row) for row in rows]
+
     def get_incident(self, incident_id: str) -> Incident | None:
         rows = self._query("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,))
         return self._stored_incident(rows[0]) if rows else None

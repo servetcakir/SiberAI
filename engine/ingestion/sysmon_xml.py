@@ -12,6 +12,10 @@ class SysmonXmlError(ValueError):
     """Raised when Sysmon event XML cannot be parsed or validated."""
 
 
+class UnsupportedEventError(SysmonXmlError):
+    """Raised for a valid event that the engine does not read."""
+
+
 def parse_sysmon_xml(xml: str) -> dict[str, Any]:
     """Parse one Sysmon XML document with a supported event ID."""
 
@@ -30,12 +34,12 @@ def parse_sysmon_xml(xml: str) -> dict[str, Any]:
     event_id_element = system.find("event:EventID", _NS)
     event_id = (event_id_element.text or "").strip() if event_id_element is not None else ""
     if event_id not in SUPPORTED_EVENT_IDS:
-        raise SysmonXmlError(f"Unsupported Sysmon Event ID: {event_id or 'missing'}")
+        raise UnsupportedEventError(f"Unsupported Sysmon Event ID: {event_id or 'missing'}")
 
     provider = system.find("event:Provider", _NS)
     provider_name = provider.get("Name") if provider is not None else None
     if provider_name and provider_name.casefold() != "microsoft-windows-sysmon":
-        raise SysmonXmlError(f"Expected the Sysmon provider, received {provider_name!r}")
+        raise UnsupportedEventError(f"Expected the Sysmon provider, received {provider_name!r}")
 
     result: dict[str, Any] = {}
     computer = system.find("event:Computer", _NS)
