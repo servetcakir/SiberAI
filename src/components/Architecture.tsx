@@ -1,11 +1,11 @@
 const PIPELINE_STEPS = [
-  "Security Telemetry",
-  "Data Processing",
-  "Rule + ML Detection",
+  "Sysmon Events",
+  "Normalization",
+  "Rule Detection",
   "Event Correlation",
-  "Risk Scoring",
-  "AI Analyst",
-  "Security Insight",
+  "Decision Engine",
+  "SQLite Storage",
+  "REST API",
 ] as const;
 
 export function Architecture() {
@@ -24,11 +24,11 @@ export function Architecture() {
             id="architecture-heading"
             className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
           >
-            Planned SiberAI pipeline
+            How the pipeline works
           </h2>
           <p className="mt-3 text-muted">
-            A simplified view of the intended analysis flow. Components are
-            under active development and subject to change.
+            The path an event takes through the engine, from the Windows event
+            log to the API.
           </p>
         </div>
 

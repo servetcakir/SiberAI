@@ -1,18 +1,19 @@
-type DevStatus = "Research" | "In Development" | "Planned";
+type DevStatus = "Working" | "In Development" | "Planned";
 
 const DEVELOPMENT_AREAS: { name: string; status: DevStatus }[] = [
-  { name: "Network intrusion detection", status: "In Development" },
-  { name: "Machine-learning experimentation", status: "In Development" },
-  { name: "Security event processing", status: "In Development" },
-  { name: "Event correlation", status: "Research" },
-  { name: "Risk scoring", status: "Research" },
+  { name: "Sysmon collection and normalization", status: "Working" },
+  { name: "Detection rules", status: "Working" },
+  { name: "Event correlation", status: "Working" },
+  { name: "Risk scoring and verdicts", status: "Working" },
+  { name: "SQLite storage and REST API", status: "Working" },
+  { name: "Web dashboard", status: "In Development" },
+  { name: "Machine learning", status: "In Development" },
+  { name: "Network intrusion detection", status: "Planned" },
   { name: "AI-assisted analysis", status: "Planned" },
-  { name: "Web-based security dashboard", status: "Planned" },
 ];
 
-const STATUS_STYLES: Record<DevStatus, string> = {
-  Research:
-    "border-sky-500/20 bg-sky-500/10 text-sky-300",
+const STATUS_STYLES: Record<DevStatus, string> = {  Working:
+    "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
   "In Development":
     "border-amber-500/20 bg-amber-500/10 text-amber-300",
   Planned:
@@ -39,14 +40,13 @@ export function DevelopmentStatus() {
               Building SiberAI
             </h2>
             <p className="mt-4 leading-relaxed text-muted">
-              SiberAI is currently being developed as an applied cybersecurity
-              and machine-learning project. The focus is on building practical
-              detection, correlation, and analysis capabilities — not marketing
-              demos or simulated threat data.
+              SiberAI is at version 0.1. The detection engine and its API work, and
+              131 automated tests cover them. The dashboard is still being built,
+              and its Overview page shows sample data.
             </p>
             <p className="mt-4 leading-relaxed text-muted">
-              Progress is tracked honestly. Areas below reflect the current
-              development focus and roadmap.
+              No machine-learning model has been trained yet. Only the feature
+              extraction for future models exists.
             </p>
           </div>
 

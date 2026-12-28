@@ -1,8 +1,8 @@
 const TECHNOLOGIES = [
   {
-    title: "Machine Learning",
+    title: "Rule-Based Detection",
     description:
-      "Identify anomalous patterns and suspicious behavior across security telemetry.",
+      "Ten rules check process events for known attack behavior, each mapped to MITRE ATT&CK.",
     icon: (
       <svg
         aria-hidden="true"
@@ -22,7 +22,7 @@ const TECHNOLOGIES = [
   {
     title: "Event Correlation",
     description:
-      "Connect related security events to reveal patterns that individual alerts may miss.",
+      "Events from the same process within 15 minutes are grouped into one incident.",
     icon: (
       <svg
         aria-hidden="true"
@@ -43,9 +43,9 @@ const TECHNOLOGIES = [
     ),
   },
   {
-    title: "AI Analysis",
+    title: "Explained Verdicts",
     description:
-      "Transform complex security findings into clear incident explanations and investigation guidance.",
+      "A deterministic decision engine gives each incident a verdict, its reasons, and next steps for human review.",
     icon: (
       <svg
         aria-hidden="true"
@@ -80,10 +80,10 @@ export function TechnologyCards() {
             id="technology-heading"
             className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
           >
-            Intelligent analysis across the security stack
+            From raw events to explained incidents
           </h2>
           <p className="mt-3 text-muted">
-            Planned capabilities being developed as part of the SiberAI platform.
+            What the engine does today.
           </p>
         </div>
 

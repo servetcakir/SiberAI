@@ -12,7 +12,7 @@ export function Hero() {
             className="h-1.5 w-1.5 rounded-full bg-accent"
             aria-hidden="true"
           />
-          Intelligent Security Analysis
+          Windows Security Analysis
         </p>
 
         <h1
@@ -23,9 +23,9 @@ export function Hero() {
         </h1>
 
         <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-          SiberAI is an AI-assisted cybersecurity platform designed to detect
-          suspicious behavior, correlate security events, prioritize risk, and
-          turn complex telemetry into understandable security insights.
+          SiberAI reads Windows Sysmon events, checks them against detection
+          rules, and groups related activity into incidents with an explained
+          verdict.
         </p>
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">

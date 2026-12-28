@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const title = "SiberAI | AI-Powered Cybersecurity Analysis";
+const title = "SiberAI | Windows Threat Detection and Incident Analysis";
 const description =
-  "SiberAI is an AI-assisted cybersecurity project focused on intelligent threat detection, security event correlation, and incident analysis.";
+  "SiberAI reads Windows Sysmon events, checks them against detection rules, and groups related activity into incidents with an explained verdict.";
 
 export const metadata: Metadata = {
   title,
