@@ -1,16 +1,55 @@
 import "server-only";
 
+import demoSnapshot from "@/lib/demo-snapshot.json";
 import type {
   ApiDetection,
+  ApiIncident,
+  ApiIncidentAnalysis,
+  ApiIncidentDetail,
   ApiSecurityEvent,
   ApiSecurityEventDetail,
+  ApiSummary,
   SecurityEventListItem,
 } from "@/types/siberai-api";
 
 const API_REQUEST_TIMEOUT_MS = 5000;
 
+// Written by `python -m engine.demo`. It holds the engine's real output for a made-up attack.
+const DEMO = demoSnapshot as unknown as {
+  summary: ApiSummary;
+  events: ApiSecurityEventDetail[];
+  incidents: { detail: ApiIncidentDetail; analysis: ApiIncidentAnalysis }[];
+};
+
+/** Without an engine address, for example on the public website, the console shows the bundled demo. */
+export function isDemo() {
+  return !process.env.SIBERAI_API_URL;
+}
+
 function apiUrl() {
-  return (process.env.SIBERAI_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+  return (process.env.SIBERAI_API_URL ?? "").replace(/\/$/, "");
+}
+
+function decodeId(id: string) {
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    // Keep the original value; it will simply not be found.
+    return id;
+  }
+}
+
+async function orNull<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof SiberAiApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+function strongestFirst(detections: ApiDetection[]) {
+  return [...detections].sort((a, b) => b.risk_score - a.risk_score);
 }
 
 export class SiberAiApiError extends Error {
@@ -56,6 +95,9 @@ async function apiFetch<T>(path: string): Promise<T> {
 
 export async function getSecurityEvents(limit = 100): Promise<SecurityEventListItem[]> {
   const boundedLimit = Math.min(Math.max(limit, 1), 200);
+  if (isDemo()) {
+    return DEMO.events.slice(0, boundedLimit).map((event) => ({ ...event, detections: strongestFirst(event.detections) }));
+  }
   const [events, detections] = await Promise.all([
     apiFetch<ApiSecurityEvent[]>(`/api/events?limit=${boundedLimit}`),
     apiFetch<ApiDetection[]>(`/api/detections?limit=${boundedLimit}`),
@@ -66,20 +108,36 @@ export async function getSecurityEvents(limit = 100): Promise<SecurityEventListI
     existing.push(detection);
     detectionsByEvent.set(detection.event_id, existing);
   }
-  return events.map((event) => ({ ...event, detections: detectionsByEvent.get(event.event_id) ?? [] }));
+  return events.map((event) => ({ ...event, detections: strongestFirst(detectionsByEvent.get(event.event_id) ?? []) }));
 }
 
 export async function getSecurityEvent(eventId: string): Promise<ApiSecurityEventDetail | null> {
-  let decodedEventId = eventId;
-  try {
-    decodedEventId = decodeURIComponent(eventId);
-  } catch {
-    // Keep the original value; the API will return a normal not-found response.
-  }
-  try {
-    return await apiFetch<ApiSecurityEventDetail>(`/api/events/${encodeURIComponent(decodedEventId)}`);
-  } catch (error) {
-    if (error instanceof SiberAiApiError && error.status === 404) return null;
-    throw error;
-  }
+  const id = decodeId(eventId);
+  const event = isDemo()
+    ? (DEMO.events.find((item) => item.event_id === id) ?? null)
+    : await orNull(apiFetch<ApiSecurityEventDetail>(`/api/events/${encodeURIComponent(id)}`));
+  return event && { ...event, detections: strongestFirst(event.detections) };
+}
+
+export async function getSummary(): Promise<ApiSummary> {
+  return isDemo() ? DEMO.summary : apiFetch<ApiSummary>("/api/summary");
+}
+
+export async function getIncidents(limit = 100): Promise<ApiIncident[]> {
+  return isDemo()
+    ? DEMO.incidents.slice(0, limit).map((item) => item.detail)
+    : apiFetch<ApiIncident[]>(`/api/incidents?limit=${limit}`);
+}
+
+export async function getIncident(
+  incidentId: string,
+): Promise<{ detail: ApiIncidentDetail; analysis: ApiIncidentAnalysis | null } | null> {
+  const id = decodeId(incidentId);
+  if (isDemo()) return DEMO.incidents.find((item) => item.detail.incident_id === id) ?? null;
+  const path = `/api/incidents/${encodeURIComponent(id)}`;
+  const [detail, analysis] = await Promise.all([
+    orNull(apiFetch<ApiIncidentDetail>(path)),
+    orNull(apiFetch<ApiIncidentAnalysis>(`${path}/analysis`)),
+  ]);
+  return detail && { detail, analysis };
 }

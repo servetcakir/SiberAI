@@ -6,7 +6,7 @@ const DEVELOPMENT_AREAS: { name: string; status: DevStatus }[] = [
   { name: "Event correlation", status: "Working" },
   { name: "Risk scoring and verdicts", status: "Working" },
   { name: "SQLite storage and REST API", status: "Working" },
-  { name: "Web dashboard", status: "In Development" },
+  { name: "Web dashboard", status: "Working" },
   { name: "Machine learning", status: "In Development" },
   { name: "Network intrusion detection", status: "Planned" },
   { name: "AI-assisted analysis", status: "Planned" },
@@ -40,9 +40,9 @@ export function DevelopmentStatus() {
               Building SiberAI
             </h2>
             <p className="mt-4 leading-relaxed text-muted">
-              SiberAI is at version 0.1. The detection engine and its API work, and
-              131 automated tests cover them. The dashboard is still being built,
-              and its Overview page shows sample data.
+              SiberAI is at version 0.1. The detection engine, its API and the
+              dashboard work. This website has no engine behind it, so its console
+              shows the engine&apos;s output for a made-up attack.
             </p>
             <p className="mt-4 leading-relaxed text-muted">
               No machine-learning model has been trained yet. Only the feature

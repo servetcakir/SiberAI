@@ -37,6 +37,8 @@ export interface ApiSecurityEvent {
   initiated: boolean | null;
   source_hostname: string | null;
   destination_hostname: string | null;
+  parent_process_guid: string | null;
+  original_file_name: string | null;
 }
 
 export interface ApiSecurityEventDetail extends ApiSecurityEvent {
@@ -46,4 +48,60 @@ export interface ApiSecurityEventDetail extends ApiSecurityEvent {
 
 export interface SecurityEventListItem extends ApiSecurityEvent {
   detections: ApiDetection[];
+}
+
+export type ApiVerdict = "benign" | "suspicious" | "likely_malicious" | "malicious";
+
+export interface ApiIncident {
+  incident_id: string;
+  title: string;
+  status: "open" | "closed";
+  severity: ApiSeverity;
+  risk_score: number;
+  host: string | null;
+  process_guid: string | null;
+  primary_event_id: string;
+  created_at: string;
+  updated_at: string;
+  event_count: number;
+  detection_count: number;
+  verdict: ApiVerdict | null;
+}
+
+export interface ApiProcessNode {
+  process_guid: string;
+  depth: number;
+  process: string | null;
+  in_incident: boolean;
+  event_id: string | null;
+  timestamp: string | null;
+  command_line: string | null;
+  detections: ApiDetection[];
+  connections: ApiSecurityEvent[];
+}
+
+export interface ApiIncidentDetail extends ApiIncident {
+  events: ApiSecurityEvent[];
+  detections: ApiDetection[];
+  process_tree: ApiProcessNode[];
+}
+
+export interface ApiIncidentAnalysis {
+  verdict: ApiVerdict;
+  confidence: number;
+  reason_codes: string[];
+  mitre_techniques: string[];
+  recommended_actions: string[];
+  requires_human_review: boolean;
+  engine_version: string;
+}
+
+export interface ApiSummary {
+  events: number;
+  detections: number;
+  open_incidents: number;
+  hosts: number;
+  last_event_at: string | null;
+  detections_by_severity: Record<ApiSeverity, number>;
+  top_rules: { rule_id: string; title: string; severity: ApiSeverity; count: number }[];
 }

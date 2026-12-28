@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE } from "@/lib/constants";
 
 export function Hero() {
@@ -37,12 +38,12 @@ export function Hero() {
           >
             View on GitHub
           </a>
-          <a
-            href="#technology"
+          <Link
+            href="/app/incidents"
             className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-surface/50 px-6 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            Explore the Project
-          </a>
+            Open the demo console
+          </Link>
         </div>
 
         <div

@@ -41,7 +41,7 @@ export function Terminal() {
               {"       "}
               in development
               {"\n\n"}
-              <span className="text-accent">&gt;</span> engine working, dashboard in progress
+              <span className="text-accent">&gt;</span> engine and dashboard working
               <span className="animate-blink text-accent">_</span>
             </code>
           </pre>

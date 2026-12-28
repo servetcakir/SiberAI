@@ -7,6 +7,7 @@ import { SITE } from "@/lib/constants";
 
 const NAV_ITEMS = [
   { label: "Overview", href: "/app", icon: "overview" },
+  { label: "Incidents", href: "/app/incidents", icon: "incidents" },
   { label: "Security Events", href: "/app/security-events", icon: "events" },
   { label: "AI Analysis", icon: "analysis" },
   { label: "Assets", icon: "assets" },
@@ -31,6 +32,14 @@ function NavigationIcon({ name }: { name: (typeof NAV_ITEMS)[number]["icon"] }) 
           <rect x="14" y="3" width="7" height="7" rx="1" {...common} />
           <rect x="3" y="14" width="7" height="7" rx="1" {...common} />
           <rect x="14" y="14" width="7" height="7" rx="1" {...common} />
+        </>
+      )}
+      {name === "incidents" && (
+        <>
+          <circle cx="6" cy="5" r="2" {...common} />
+          <circle cx="18" cy="12" r="2" {...common} />
+          <circle cx="18" cy="19" r="2" {...common} />
+          <path d="M6 7v12h10M6 12h10" {...common} />
         </>
       )}
       {name === "events" && (

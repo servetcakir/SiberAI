@@ -2,15 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { formatTime, SEVERITY_STYLES } from "@/lib/console-format";
 import type { ApiSeverity, SecurityEventListItem } from "@/types/siberai-api";
 
 const SEVERITIES: ApiSeverity[] = ["critical", "high", "medium", "low"];
-const SEVERITY_STYLES: Record<ApiSeverity, string> = {
-  critical: "border-red-400/20 bg-red-400/10 text-red-300",
-  high: "border-orange-400/20 bg-orange-400/10 text-orange-300",
-  medium: "border-amber-400/20 bg-amber-400/10 text-amber-300",
-  low: "border-sky-400/20 bg-sky-400/10 text-sky-300",
-};
 const CONTROL_STYLES = "h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted/70 focus:border-accent/60 focus:ring-2 focus:ring-accent/20";
 
 export function EventExplorer({ events }: { events: SecurityEventListItem[] }) {
@@ -51,7 +46,7 @@ export function EventExplorer({ events }: { events: SecurityEventListItem[] }) {
         <td className="px-4 py-3.5">{detection ? <span className={`inline-flex rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${SEVERITY_STYLES[detection.severity]}`}>{detection.severity}</span> : <span className="inline-flex rounded border border-border bg-background px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">Unclassified</span>}</td>
         <td className="px-4 py-3.5"><Link href={`/app/security-events/${encodeURIComponent(event.event_id)}`} className="font-medium text-foreground hover:text-accent focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{detection?.title ?? event.process ?? "Process creation"}</Link><p className="mt-1 max-w-xs truncate font-mono text-[10px] text-muted" title={event.event_id}>{event.event_id}</p></td>
         <td className="px-4 py-3.5 text-xs text-muted">{event.category}</td><td className="px-4 py-3.5 font-mono text-xs text-muted">{event.host ?? "Unknown host"}</td>
-        <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-muted"><time dateTime={event.timestamp}>{new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(event.timestamp))}</time></td>
+        <td className="px-4 py-3.5 font-mono text-xs tabular-nums text-muted"><time dateTime={event.timestamp}>{formatTime(event.timestamp)}</time></td>
         <td className="px-4 py-3.5">{detection ? <><span className={`font-mono text-sm font-semibold ${detection.risk_score >= 85 ? "text-red-300" : "text-amber-300"}`}>{detection.risk_score}</span><span className="text-[10px] text-muted">/100</span></> : <span className="text-xs text-muted">—</span>}</td>
         <td className={`px-4 py-3.5 text-xs font-medium ${detection ? "text-amber-300" : "text-muted"}`}>{detection ? "Detected" : "Observed"}</td>
       </tr>; })}</tbody>
