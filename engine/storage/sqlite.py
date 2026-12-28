@@ -326,7 +326,7 @@ class SQLiteStorage:
     def recent_events(self, limit: int = 20) -> list[StoredEvent]:
         _validate_limit(limit)
         rows = self._query(
-            "SELECT * FROM events ORDER BY timestamp DESC, record_id DESC LIMIT ?",
+            "SELECT * FROM events ORDER BY timestamp DESC, record_id DESC, event_id ASC LIMIT ?",
             (limit,),
         )
         return [_stored_event(row) for row in rows]
@@ -340,7 +340,7 @@ class SQLiteStorage:
         rows = self._query(
             """SELECT d.*, e.timestamp AS event_timestamp, e.host AS host, e.process AS process
                FROM detections d JOIN events e ON e.event_id = d.event_id
-               ORDER BY e.timestamp DESC LIMIT ?""",
+               ORDER BY e.timestamp DESC, d.risk_score DESC, d.detection_id ASC LIMIT ?""",
             (limit,),
         )
         return [_stored_detection(row) for row in rows]
@@ -349,7 +349,7 @@ class SQLiteStorage:
         rows = self._query(
             """SELECT d.*, e.timestamp AS event_timestamp, e.host AS host, e.process AS process
                FROM detections d JOIN events e ON e.event_id = d.event_id
-               WHERE d.event_id = ? ORDER BY d.created_at DESC""",
+               WHERE d.event_id = ? ORDER BY d.risk_score DESC, d.rule_id ASC""",
             (event_id,),
         )
         return [_stored_detection(row) for row in rows]
@@ -409,7 +409,7 @@ class SQLiteStorage:
 
     def recent_incidents(self, limit: int = 20) -> list[Incident]:
         _validate_limit(limit)
-        rows = self._query("SELECT * FROM incidents ORDER BY updated_at DESC LIMIT ?", (limit,))
+        rows = self._query("SELECT * FROM incidents ORDER BY updated_at DESC, incident_id ASC LIMIT ?", (limit,))
         return [self._stored_incident(row) for row in rows]
 
     def get_incident(self, incident_id: str) -> Incident | None:
@@ -429,7 +429,8 @@ class SQLiteStorage:
             """SELECT d.*, e.timestamp AS event_timestamp, e.host AS host, e.process AS process
                FROM detections d JOIN incident_detections id ON id.detection_id = d.detection_id
                JOIN events e ON e.event_id = d.event_id
-               WHERE id.incident_id = ? ORDER BY d.created_at ASC""",
+               WHERE id.incident_id = ?
+               ORDER BY e.timestamp ASC, d.risk_score DESC, d.detection_id ASC""",
             (incident_id,),
         )
         return IncidentDetail(
@@ -448,7 +449,7 @@ class SQLiteStorage:
                WHERE i.status = ?
                  AND (i.host IS NULL OR ? IS NULL OR lower(i.host) = lower(?))
                  AND abs(strftime('%s', p.timestamp) - strftime('%s', ?)) <= ?
-               ORDER BY i.updated_at DESC""",
+               ORDER BY i.updated_at DESC, i.incident_id ASC""",
             (IncidentStatus.OPEN.value, host, host, _utc_text(timestamp), window_seconds),
         )
         return [self._stored_incident(row) for row in rows]

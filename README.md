@@ -169,7 +169,7 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-156 tests cover the rules, normalization, correlation, analysis, storage, API and demo. GitHub Actions runs them on Linux and Windows.
+157 tests cover the rules, normalization, correlation, analysis, storage, API and demo. GitHub Actions runs them on Linux and Windows.
 
 If you change the rules or the demo, update the website's demo data with `python -m engine.demo`.
 

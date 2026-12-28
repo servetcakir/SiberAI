@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from engine.analysis.process_tree import build_process_tree
 from engine.demo import SNAPSHOT, load_demo, run_demo, snapshot_text
@@ -56,6 +57,11 @@ class DemoTests(unittest.TestCase):
                 run_demo(path)
             self.assertEqual(path.read_bytes(), before)
         self.assertIn("Verdict: MALICIOUS", output.getvalue())
+
+    def test_order_does_not_depend_on_the_clock(self) -> None:
+        # The Windows clock is coarse, so several rows can be saved at the same moment.
+        with patch("engine.storage.sqlite._utc_now_text", return_value="2026-12-01T00:00:00Z"):
+            self.assertEqual(snapshot_text(), SNAPSHOT.read_text(encoding="utf-8"))
 
     def test_website_snapshot_matches_the_engine(self) -> None:
         self.assertEqual(
