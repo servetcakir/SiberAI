@@ -6,6 +6,7 @@ import type {
   ApiIncident,
   ApiIncidentAnalysis,
   ApiIncidentDetail,
+  ApiIncidentStatus,
   ApiSecurityEvent,
   ApiSecurityEventDetail,
   ApiSummary,
@@ -13,6 +14,8 @@ import type {
 } from "@/types/siberai-api";
 
 const API_REQUEST_TIMEOUT_MS = 5000;
+/** The most the API returns at once. Open incidents come first. */
+export const MAX_INCIDENTS = 200;
 
 // Written by `python -m engine.demo`. It holds the engine's real output for a simulated attack.
 const DEMO = demoSnapshot as unknown as {
@@ -68,13 +71,18 @@ function isAbortError(error: unknown): boolean {
   return "cause" in error && isAbortError(error.cause);
 }
 
-async function apiFetch<T>(path: string): Promise<T> {
+async function apiFetch<T>(path: string, change?: { method: "PATCH"; body: unknown }): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), API_REQUEST_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(`${apiUrl()}${path}`, {
       cache: "no-store",
+      ...(change && {
+        method: change.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(change.body),
+      }),
       signal: controller.signal,
     });
   } catch (error) {
@@ -123,7 +131,7 @@ export async function getSummary(): Promise<ApiSummary> {
   return isDemo() ? DEMO.summary : apiFetch<ApiSummary>("/api/summary");
 }
 
-export async function getIncidents(limit = 100): Promise<ApiIncident[]> {
+export async function getIncidents(limit = MAX_INCIDENTS): Promise<ApiIncident[]> {
   return isDemo()
     ? DEMO.incidents.slice(0, limit).map((item) => item.detail)
     : apiFetch<ApiIncident[]>(`/api/incidents?limit=${limit}`);
@@ -140,4 +148,8 @@ export async function getIncident(
     orNull(apiFetch<ApiIncidentAnalysis>(`${path}/analysis`)),
   ]);
   return detail && { detail, analysis };
+}
+
+export async function setIncidentStatus(incidentId: string, status: ApiIncidentStatus): Promise<void> {
+  await apiFetch<ApiIncident>(`/api/incidents/${encodeURIComponent(incidentId)}`, { method: "PATCH", body: { status } });
 }

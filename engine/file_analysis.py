@@ -63,6 +63,7 @@ def _incident(storage: SQLiteStorage, incident_id: str) -> dict[str, Any]:
         "detail": incident | {
             "event_count": len(incident.pop("event_ids")),
             "detection_count": len(incident.pop("detection_ids")),
+            "rule_titles": storage.incident_rule_titles(incident_id),
             "verdict": analysis.verdict.value,
             "events": [_event(item) for item in detail.events],
             "detections": _plain(detail.detections),

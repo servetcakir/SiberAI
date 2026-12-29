@@ -1,10 +1,16 @@
-import type { ApiSecurityEvent, ApiSeverity, ApiVerdict } from "@/types/siberai-api";
+import type { ApiIncidentStatus, ApiSecurityEvent, ApiSeverity, ApiVerdict } from "@/types/siberai-api";
 
 export const SEVERITY_STYLES: Record<ApiSeverity, string> = {
   critical: "border-red-400/20 bg-red-400/10 text-red-300",
   high: "border-orange-400/20 bg-orange-400/10 text-orange-300",
   medium: "border-amber-400/20 bg-amber-400/10 text-amber-300",
   low: "border-sky-400/20 bg-sky-400/10 text-sky-300",
+};
+
+export const STATUS_LABELS: Record<ApiIncidentStatus, string> = {
+  open: "Open",
+  closed: "Closed",
+  false_alarm: "False alarm",
 };
 
 export const VERDICTS: Record<ApiVerdict, { label: string; style: string }> = {

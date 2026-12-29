@@ -8,6 +8,7 @@ from engine.models.detection import Severity
 class IncidentStatus(str, Enum):
     OPEN = "open"
     CLOSED = "closed"
+    FALSE_ALARM = "false_alarm"
 
 
 @dataclass(slots=True)

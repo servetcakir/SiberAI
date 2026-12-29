@@ -60,10 +60,12 @@ export interface SecurityEventListItem extends ApiSecurityEvent {
 
 export type ApiVerdict = "benign" | "suspicious" | "likely_malicious" | "malicious";
 
+export type ApiIncidentStatus = "open" | "closed" | "false_alarm";
+
 export interface ApiIncident {
   incident_id: string;
   title: string;
-  status: "open" | "closed";
+  status: ApiIncidentStatus;
   severity: ApiSeverity;
   risk_score: number;
   host: string | null;
@@ -73,6 +75,8 @@ export interface ApiIncident {
   updated_at: string;
   event_count: number;
   detection_count: number;
+  /** Every rule that matched, for searching. */
+  rule_titles: string[];
   verdict: ApiVerdict | null;
 }
 

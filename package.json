@@ -1,17 +1,17 @@
 {
   "name": "siberai",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "scripts": {
     "prepare-analyzer": "node scripts/prepare-analyzer.mjs",
     "predev": "npm run prepare-analyzer",
-    "dev": "next dev",
+    "dev": "next dev --hostname localhost",
     "prebuild": "npm run prepare-analyzer",
     "build": "next build --webpack",
-    "start": "next start",
+    "start": "next start --hostname localhost",
     "lint": "eslint",
     "pretest": "npm run prepare-analyzer",
-    "test": "node --test scripts/test-analyzer.mjs"
+    "test": "node --test scripts/test-analyzer.mjs scripts/test-console.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

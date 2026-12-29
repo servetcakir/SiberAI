@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EngineUnavailable } from "@/components/app/ConsoleParts";
+import { ConsoleIncidentActions } from "@/components/app/IncidentActions";
 import { IncidentView } from "@/components/app/IncidentView";
-import { getIncident, SiberAiApiError } from "@/lib/siberai-api";
+import { getIncident, isDemo, SiberAiApiError } from "@/lib/siberai-api";
 
 export const metadata: Metadata = { title: "Incident | SiberAI" };
 export const dynamic = "force-dynamic";
@@ -36,7 +37,11 @@ export default async function IncidentPage({ params }: { params: Promise<{ incid
   return (
     <main className="mx-auto min-h-screen max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <BackLink />
-      <IncidentView detail={incident.detail} analysis={incident.analysis} />
+      <IncidentView
+        detail={incident.detail}
+        analysis={incident.analysis}
+        actions={<ConsoleIncidentActions detail={incident.detail} analysis={incident.analysis} demo={isDemo()} />}
+      />
     </main>
   );
 }

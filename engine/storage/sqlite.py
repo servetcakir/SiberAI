@@ -426,9 +426,36 @@ class SQLiteStorage:
             self._connection.rollback()
             raise StorageError(f"Unable to update incident: {error}") from error
 
+    def set_incident_status(self, incident_id: str, status: IncidentStatus) -> bool:
+        """Record what a person decided. Returns False for an unknown incident."""
+
+        try:
+            cursor = self._connection.execute(
+                "UPDATE incidents SET status = ? WHERE incident_id = ?", (status.value, incident_id)
+            )
+            self._connection.commit()
+            return cursor.rowcount == 1
+        except sqlite3.Error as error:
+            self._connection.rollback()
+            raise StorageError(f"Unable to update incident status: {error}") from error
+
+    def incident_rule_titles(self, incident_id: str) -> list[str]:
+        rows = self._query(
+            """SELECT DISTINCT d.title FROM detections d
+               JOIN incident_detections id ON id.detection_id = d.detection_id
+               WHERE id.incident_id = ? ORDER BY d.title""",
+            (incident_id,),
+        )
+        return [row["title"] for row in rows]
+
     def recent_incidents(self, limit: int = 20) -> list[Incident]:
+        """Open incidents first, so a long list of closed ones never hides them."""
+
         _validate_limit(limit)
-        rows = self._query("SELECT * FROM incidents ORDER BY updated_at DESC, incident_id ASC LIMIT ?", (limit,))
+        rows = self._query(
+            "SELECT * FROM incidents ORDER BY status = ? DESC, updated_at DESC, incident_id ASC LIMIT ?",
+            (IncidentStatus.OPEN.value, limit),
+        )
         return [self._stored_incident(row) for row in rows]
 
     def highest_risk_incidents(self, limit: int = 20) -> list[Incident]:

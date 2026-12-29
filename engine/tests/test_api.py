@@ -46,7 +46,7 @@ class ApiTests(unittest.TestCase):
                 yield storage
 
         self.app.dependency_overrides[get_storage] = temporary_storage
-        self.client = TestClient(self.app)
+        self.client = TestClient(self.app, base_url="http://127.0.0.1:8000")
 
     def tearDown(self) -> None:
         self.client.close()
@@ -145,6 +145,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(incident["incident_id"], incident_id)
         self.assertEqual(incident["event_count"], 2)
         self.assertEqual(incident["detection_count"], 1)
+        self.assertEqual(incident["rule_titles"], ["Suspicious encoded PowerShell execution"])
 
     def test_incident_detail_endpoint(self) -> None:
         incident_id = self.create_incident()
@@ -211,11 +212,43 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["access-control-allow-origin"], "http://localhost:3000")
 
-    def test_no_mutation_routes_exist(self) -> None:
+    def test_only_the_incident_status_can_be_changed(self) -> None:
         mutation_methods = {"POST", "PUT", "PATCH", "DELETE"}
-        for route in self.app.routes:
-            if getattr(route, "path", "").startswith("/api/"):
-                self.assertTrue(mutation_methods.isdisjoint(route.methods or set()))
+        changing = [
+            (route.path, method) for route in self.app.routes
+            for method in mutation_methods & (getattr(route, "methods", None) or set())
+        ]
+        self.assertEqual(changing, [("/api/incidents/{incident_id}", "PATCH")])
+
+    def test_incident_status_is_saved_and_counted(self) -> None:
+        incident_id = self.create_incident()
+        for status, open_incidents in (("closed", 0), ("false_alarm", 0), ("open", 1)):
+            with self.subTest(status=status):
+                response = self.client.patch(f"/api/incidents/{incident_id}", json={"status": status})
+                self.assertEqual((response.status_code, response.json()["status"]), (200, status))
+                self.assertEqual(self.client.get(f"/api/incidents/{incident_id}").json()["status"], status)
+                self.assertEqual(self.client.get("/api/summary").json()["open_incidents"], open_incidents)
+
+    def test_incident_status_rejects_other_values(self) -> None:
+        incident_id = self.create_incident()
+        for body in ({"status": "deleted"}, {}, {"status": "closed", "severity": "low"}, ["closed"]):
+            with self.subTest(body=body):
+                self.assertEqual(self.client.patch(f"/api/incidents/{incident_id}", json=body).status_code, 422)
+        self.assertEqual(self.client.patch("/api/incidents/missing", json={"status": "closed"}).status_code, 404)
+        self.assertEqual(self.client.get(f"/api/incidents/{incident_id}").json()["status"], "open")
+
+    def test_other_websites_cannot_use_the_api(self) -> None:
+        incident_id = self.create_incident()
+        path = f"/api/incidents/{incident_id}"
+        for origin in ("https://attacker.example", "http://localhost:3000"):
+            asked = self.client.options(path, headers={"Origin": origin, "Access-Control-Request-Method": "PATCH"})
+            self.assertEqual(asked.status_code, 400)
+        for host in ("attacker.example:8000", "127.0.0.1.attacker.example", ""):
+            with self.subTest(host=host):
+                changed = self.client.patch(path, json={"status": "closed"}, headers={"Host": host})
+                self.assertEqual(changed.status_code, 400)
+                self.assertEqual(self.client.get(path, headers={"Host": host}).status_code, 400)
+        self.assertEqual(self.client.get(path, headers={"Host": "localhost:8000"}).json()["status"], "open")
 
     def test_incident_includes_verdict_and_process_tree(self) -> None:
         incident_id = self.create_incident()

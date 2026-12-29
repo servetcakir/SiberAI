@@ -5,10 +5,11 @@ import { describeEvent, formatDateTime, formatTime, readable, techniqueName, tec
 import type { ApiIncidentAnalysis, ApiIncidentDetail } from "@/types/siberai-api";
 
 /** One incident with its process tree and timeline. Events from a visitor's file have no page to link to. */
-export function IncidentView({ detail, analysis, linkEvents = true }: {
+export function IncidentView({ detail, analysis, linkEvents = true, actions }: {
   detail: ApiIncidentDetail;
   analysis: ApiIncidentAnalysis | null;
   linkEvents?: boolean;
+  actions?: React.ReactNode;
 }) {
   const detectionsByEvent = Map.groupBy(detail.detections, (item) => item.event_id);
   const first = detail.events[0];
@@ -32,6 +33,7 @@ export function IncidentView({ detail, analysis, linkEvents = true }: {
             </div>
           )}
         </dl>
+        {actions}
       </header>
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.5fr)]">

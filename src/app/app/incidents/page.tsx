@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { ConsolePage, EngineUnavailable, IncidentList, Message, Panel } from "@/components/app/ConsoleParts";
-import { getIncidents, SiberAiApiError } from "@/lib/siberai-api";
+import { ConsolePage, EngineUnavailable, Message } from "@/components/app/ConsoleParts";
+import { ConsoleIncidents } from "@/components/app/IncidentExplorer";
+import { getIncidents, isDemo, MAX_INCIDENTS, SiberAiApiError } from "@/lib/siberai-api";
 
 export const metadata: Metadata = { title: "Incidents | SiberAI", description: "Related activity grouped into incidents." };
 export const dynamic = "force-dynamic";
@@ -19,9 +20,11 @@ export default async function IncidentsPage() {
       ) : incidents.length === 0 ? (
         <Message title="No incidents yet">An incident opens when a rule finds something with high or critical severity.</Message>
       ) : (
-        <Panel title={incidents.length === 1 ? "1 incident" : `${incidents.length} incidents`}>
-          <IncidentList incidents={incidents} />
-        </Panel>
+        <ConsoleIncidents
+          incidents={incidents}
+          demo={isDemo()}
+          note={incidents.length === MAX_INCIDENTS ? `Only ${MAX_INCIDENTS} incidents are loaded, open ones first.` : undefined}
+        />
       )}
     </ConsolePage>
   );

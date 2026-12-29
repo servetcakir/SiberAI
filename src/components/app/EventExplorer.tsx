@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CONTROL_STYLES } from "@/components/app/ConsoleParts";
 import { categoryName, describeEvent, formatTime, SEVERITY_STYLES } from "@/lib/console-format";
 import type { ApiSeverity, SecurityEventListItem } from "@/types/siberai-api";
 
 const SEVERITIES: ApiSeverity[] = ["critical", "high", "medium", "low"];
-const CONTROL_STYLES = "h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted/70 focus:border-accent/60 focus:ring-2 focus:ring-accent/20";
 
 export function EventExplorer({ events }: { events: SecurityEventListItem[] }) {
   const [query, setQuery] = useState("");

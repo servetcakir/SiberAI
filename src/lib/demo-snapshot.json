@@ -2845,6 +2845,20 @@
      }
     ],
     "risk_score": 95,
+    "rule_titles": [
+     "Backups or recovery options removed",
+     "Office application created a program or script",
+     "Office application spawned a command interpreter",
+     "PowerShell downloaded and ran a script",
+     "PowerShell launched with evasive options",
+     "Process memory dump through comsvcs.dll",
+     "Program set to start at sign-in",
+     "Registry Run key modification observed",
+     "Suspicious encoded PowerShell execution",
+     "Windows Defender protection turned off in the registry",
+     "Windows event log cleared",
+     "Windows tool running under another name"
+    ],
     "severity": "critical",
     "status": "open",
     "title": "Process memory dump through comsvcs.dll",
@@ -3124,6 +3138,10 @@
      }
     ],
     "risk_score": 82,
+    "rule_titles": [
+     "MSHTA launched remote or inline script content",
+     "Script tool looked up an internet address"
+    ],
     "severity": "high",
     "status": "open",
     "title": "MSHTA launched remote or inline script content",

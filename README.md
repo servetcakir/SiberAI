@@ -4,7 +4,7 @@ SiberAI reads Windows Sysmon events, checks them against detection rules, and gr
 
 The engine is written in Python. A FastAPI service exposes its results, and a Next.js app provides the website and the dashboard.
 
-**Status:** version 0.5, beta. See [what works today](#what-works-today).
+**Status:** version 0.6, beta. See [what works today](#what-works-today).
 
 [siberai.dev](https://siberai.dev)
 
@@ -17,7 +17,7 @@ Sysmon event log
   → correlate      a process, its parents and its children join one incident, within 15 minutes
   → analyze        a deterministic decision engine gives a verdict, reasons and next steps
   → store          SQLite
-  → serve          read-only REST API
+  → serve          REST API
 ```
 
 Only a high or critical detection opens an incident. Every verdict is marked for human review.
@@ -203,13 +203,23 @@ Ordinary events of types 8, 10, 11, 13 and 22 join only when their process is su
 
 `explorer.exe`, `services.exe` and similar programs start almost everything, so sharing one of them as a parent does not count.
 
+## Review incidents
+
+On an incident's page you can close it, mark it as a false alarm, or open it again. The incidents page starts with the open ones. It can be searched by title, rule or computer, and filtered by status, severity and computer.
+
+A closed incident or a false alarm no longer changes. If the same programs trigger a high or critical rule again, a new incident opens, and it can include earlier events for context. Marking a false alarm does not change the rules, so the same activity can raise it again.
+
+**Download report** saves one incident, or the whole analysis of a file, as a single HTML file. It loads nothing from the internet. It can contain user names, file paths and commands from the log, so check it before you share it.
+
+On siberai.dev there is no engine to save to, so your changes stay in your browser tab.
+
 ## What works today
 
 | Part | State |
 |---|---|
 | Sysmon collection, normalization, detection, correlation, analysis | Working |
 | SQLite storage and REST API | Working |
-| Dashboard: Overview, Incidents, Security Events | Working. Shows bundled demo data when no API address is set |
+| Dashboard: Overview, Incidents, Security Events, marking incidents, reports | Working. Shows bundled demo data when no API address is set |
 | Analyze a file | Working. Runs the engine in the browser |
 | Machine learning | Feature extraction only. No model has been trained |
 
@@ -256,8 +266,9 @@ Interactive documentation is at `http://127.0.0.1:8000/docs`. Set `SIBERAI_DATAB
 | `GET /api/incidents` | Recent incidents |
 | `GET /api/incidents/{incident_id}` | One incident with its events, detections and process tree |
 | `GET /api/incidents/{incident_id}/analysis` | Verdict, reasons and recommended actions |
+| `PATCH /api/incidents/{incident_id}` | The incident, after changing its status to `open`, `closed` or `false_alarm` |
 
-The API has no authentication. Keep it on your own machine.
+The API has no authentication. Keep it on your own machine. It answers only requests sent to `127.0.0.1` or `localhost`, and browsers do not let other websites change an incident. The dashboard also listens only on your own computer.
 
 ### Dashboard
 
@@ -277,9 +288,9 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-213 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
+218 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
 
-`npm test` checks that the engine gives the same result in the browser's Python as in normal Python.
+`npm test` checks that the engine gives the same result in the browser's Python as in normal Python. It also tests the incident filters and the report.
 
 If you change the rules or the demo, update the website's demo data and sample file with `python -m engine.demo`.
 

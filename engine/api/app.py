@@ -4,6 +4,7 @@ from collections.abc import Iterator
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from engine.api import responses
@@ -15,6 +16,7 @@ from engine.api.schemas import (
     IncidentDetailResponse,
     IncidentResponse,
     IncidentAnalysisResponse,
+    IncidentStatusUpdate,
     SummaryResponse,
 )
 from engine.storage.sqlite import SQLiteStorage, StorageError
@@ -34,7 +36,7 @@ def get_storage() -> Iterator[SQLiteStorage]:
 
 
 def create_app() -> FastAPI:
-    application = FastAPI(title="SiberAI Engine API", version="0.5.0")
+    application = FastAPI(title="SiberAI Engine API", version="0.6.0")
     application.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:3000"],
@@ -42,6 +44,9 @@ def create_app() -> FastAPI:
         allow_methods=["GET"],
         allow_headers=["Accept", "Content-Type"],
     )
+    # The API has no sign-in. A website can point its own name at this computer to get past the browser's
+    # rules, so only requests made to a local name are answered.
+    application.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"], www_redirect=False)
 
     @application.exception_handler(StorageError)
     async def storage_error_handler(request: Request, error: StorageError) -> JSONResponse:
@@ -107,6 +112,18 @@ def create_app() -> FastAPI:
         if incident is None:
             raise HTTPException(status_code=404, detail="Incident not found")
         return incident
+
+    # Browsers ask before another website may send PATCH, and the CORS rules above only allow GET.
+    @application.patch("/api/incidents/{incident_id}", response_model=IncidentResponse)
+    def update_incident_status(
+        incident_id: str,
+        update: IncidentStatusUpdate,
+        storage: SQLiteStorage = Depends(get_storage),
+    ) -> IncidentResponse:
+        incident = storage.get_incident(incident_id) if storage.set_incident_status(incident_id, update.status) else None
+        if incident is None:
+            raise HTTPException(status_code=404, detail="Incident not found")
+        return responses.incident_summary(storage, incident)
 
     @application.get(
         "/api/incidents/{incident_id}/analysis",

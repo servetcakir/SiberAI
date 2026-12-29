@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ConsolePage, EngineUnavailable, IncidentList, Panel, SeverityBadge } from "@/components/app/ConsoleParts";
+import { ConsolePage, EngineUnavailable, Panel, SeverityBadge } from "@/components/app/ConsoleParts";
+import { OpenIncidentCount, OpenIncidents } from "@/components/app/IncidentExplorer";
 import { formatDateTime } from "@/lib/console-format";
-import { getIncidents, getSummary, SiberAiApiError } from "@/lib/siberai-api";
+import { getIncidents, getSummary, isDemo, SiberAiApiError } from "@/lib/siberai-api";
 import type { ApiSeverity } from "@/types/siberai-api";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function OverviewPage() {
 
   const { summary, incidents } = data;
   const totals = [
-    { label: "Open incidents", value: summary.open_incidents, href: "/app/incidents" },
+    { label: "Open incidents", value: <OpenIncidentCount count={summary.open_incidents} incidents={incidents} demo={isDemo()} />, href: "/app/incidents" },
     { label: "Detections", value: summary.detections },
     { label: "Events", value: summary.events, href: "/app/security-events" },
     { label: "Hosts", value: summary.hosts },
@@ -54,8 +55,8 @@ export default async function OverviewPage() {
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.5fr)]">
         <div className="min-w-0">
-          <Panel title="Latest incidents">
-            {incidents.length ? <IncidentList incidents={incidents} /> : <p className="px-4 py-8 text-sm text-muted">No incidents yet.</p>}
+          <Panel title="Latest open incidents">
+            <OpenIncidents incidents={incidents} demo={isDemo()} />
           </Panel>
         </div>
         <div className="space-y-5">

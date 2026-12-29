@@ -8,6 +8,7 @@ from engine.correlation.engine import CORRELATION_WINDOW_SECONDS, correlate
 from engine.detection.engine import detect
 from engine.ingestion.sysmon import normalize_process_create
 from engine.models.event import SecurityEvent
+from engine.models.incident import IncidentStatus
 from engine.storage.sqlite import SQLiteStorage
 
 START = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
@@ -104,6 +105,29 @@ class ProcessChainTests(unittest.TestCase):
         late = self.run_process(
             "late", "reg.exe", RUN_KEY, "powershell.exe", "ps", second=CORRELATION_WINDOW_SECONDS + 1)
         self.assertEqual(len({first.incident_id, other.incident_id, late.incident_id}), 3)
+
+    def test_a_reviewed_incident_stays_as_it_was_and_a_new_attack_opens_another(self) -> None:
+        for status in (IncidentStatus.CLOSED, IncidentStatus.FALSE_ALARM):
+            with self.subTest(status=status):
+                shell = f"shell-{status.value}"
+                self.run_process(shell, "cmd.exe", "cmd.exe", "explorer.exe", "desktop")
+                first = self.run_process(f"reg-{status.value}", "reg.exe", RUN_KEY, "cmd.exe", shell, second=1)
+                self.assertTrue(self.storage.set_incident_status(first.incident_id, status))
+                before = self.storage.get_incident(first.incident_id)
+
+                self.assertIsNone(self.run_process(f"clean-{status.value}", "whoami.exe", "whoami", "cmd.exe", shell, second=2))
+                second = self.run_process(f"dump-{status.value}", "procdump.exe", LSASS, "cmd.exe", shell, second=3)
+
+                self.assertNotEqual(second.incident_id, first.incident_id)
+                self.assertEqual((second.status, second.severity.value), (IncidentStatus.OPEN, "critical"))
+                self.assertEqual(self.storage.get_incident(first.incident_id), before)
+
+    def test_open_incidents_are_listed_before_reviewed_ones(self) -> None:
+        first = self.run_process("a", "reg.exe", RUN_KEY, "explorer.exe", "desktop")
+        second = self.run_process("b", "procdump.exe", LSASS, "explorer.exe", "desktop", second=1)
+        self.storage.set_incident_status(second.incident_id, IncidentStatus.CLOSED)
+        self.assertEqual([item.incident_id for item in self.storage.recent_incidents()], [first.incident_id, second.incident_id])
+        self.assertEqual([item.incident_id for item in self.storage.recent_incidents(1)], [first.incident_id])
 
     def test_parent_loop_does_not_hang(self) -> None:
         self.run_process("a", "a.exe", "a.exe", "b.exe", "b")

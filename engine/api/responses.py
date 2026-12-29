@@ -40,6 +40,7 @@ def incident_summary(storage: SQLiteStorage, incident: Incident) -> IncidentResp
         updated_at=incident.updated_at,
         event_count=len(incident.event_ids),
         detection_count=len(incident.detection_ids),
+        rule_titles=storage.incident_rule_titles(incident.incident_id),
         verdict=analysis.verdict if analysis else None,
     )
 

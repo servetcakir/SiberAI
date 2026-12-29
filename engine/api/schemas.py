@@ -85,7 +85,14 @@ class IncidentResponse(ApiModel):
     updated_at: datetime
     event_count: int
     detection_count: int
+    rule_titles: list[str]
     verdict: Verdict | None = None
+
+
+class IncidentStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: IncidentStatus
 
 
 class ProcessNodeResponse(ApiModel):

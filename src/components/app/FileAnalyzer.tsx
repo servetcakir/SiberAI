@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IncidentList, Message, Panel, SeverityBadge } from "@/components/app/ConsoleParts";
+import { BUTTON, Message, Panel, SeverityBadge } from "@/components/app/ConsoleParts";
+import { IncidentActions, ReportButton } from "@/components/app/IncidentActions";
+import { IncidentExplorer } from "@/components/app/IncidentExplorer";
 import { IncidentView } from "@/components/app/IncidentView";
 import { formatDateTime } from "@/lib/console-format";
-import type { FileAnalysis } from "@/types/siberai-api";
+import { NO_FILTERS } from "@/lib/incident-filter";
+import type { ApiIncidentStatus, FileAnalysis } from "@/types/siberai-api";
 
 // Windows keeps up to 64 MB of Sysmon events unless someone changes it.
 const MAX_EVTX_MB = 80;
@@ -27,8 +30,6 @@ type State =
   | { step: "done"; name: string; result: FileAnalysis };
 
 type WorkerMessage = { progress?: { done: number; total: number }; result?: FileAnalysis; error?: string };
-
-const BUTTON = "rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export function FileAnalyzer() {
   const [state, setState] = useState<State>({ step: "choose" });
@@ -163,7 +164,12 @@ function plural(count: number, one: string, many = `${one}s`) {
 function Results({ name, result, onReset }: { name: string; result: FileAnalysis; onReset: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
-  const { summary, incidents } = result;
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [marks, setMarks] = useState<Record<string, ApiIncidentStatus>>({});
+  const { summary } = result;
+  const incidents = result.incidents.map(({ detail, analysis }) => ({
+    detail: { ...detail, status: marks[detail.incident_id] ?? detail.status }, analysis,
+  }));
   const opened = incidents.find((item) => item.detail.incident_id === openId);
 
   // Start each view from its top, also for people who use a keyboard or screen reader.
@@ -178,7 +184,18 @@ function Results({ name, result, onReset }: { name: string; result: FileAnalysis
         <button type="button" onClick={() => setOpenId(null)} className="text-sm text-muted hover:text-accent focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span aria-hidden="true">←</span> All results
         </button>
-        <IncidentView detail={opened.detail} analysis={opened.analysis} linkEvents={false} />
+        <IncidentView
+          detail={opened.detail}
+          analysis={opened.analysis}
+          linkEvents={false}
+          actions={
+            <IncidentActions
+              incident={opened}
+              onStatus={(status) => setMarks({ ...marks, [opened.detail.incident_id]: status })}
+              note="Your changes disappear when you leave this page. A report keeps them."
+            />
+          }
+        />
       </div>
     );
   }
@@ -188,6 +205,7 @@ function Results({ name, result, onReset }: { name: string; result: FileAnalysis
     result.damaged > 0 && `${plural(result.damaged, "damaged event")} skipped.`,
     result.unsupported > 0 && `${plural(result.unsupported, "event")} skipped because no rule uses them.`,
   ].filter(Boolean).join(" ");
+  const limited = summary.open_incidents > incidents.length ? `Showing the ${incidents.length} with the highest risk.` : undefined;
   const until = summary.last_event_at !== result.first_event_at && summary.last_event_at && formatDateTime(summary.last_event_at);
   const totals = [
     { label: "Incidents", value: summary.open_incidents },
@@ -205,7 +223,20 @@ function Results({ name, result, onReset }: { name: string; result: FileAnalysis
             {formatDateTime(result.first_event_at)}{until && ` to ${until}`}. {skipped}
           </p>
         </div>
-        <button type="button" onClick={onReset} className={BUTTON}>Analyze another file</button>
+        <div className="flex flex-wrap gap-3">
+          {incidents.length > 0 && (
+            <ReportButton
+              title={`Analysis of ${name}`}
+              notes={[
+                `${plural(summary.events, "event")}, ${plural(summary.detections, "detection")} and ${plural(summary.open_incidents, "incident")}.`,
+                ...(limited ? [limited] : []),
+                ...(skipped ? [skipped] : []),
+              ]}
+              incidents={incidents}
+            />
+          )}
+          <button type="button" onClick={onReset} className={BUTTON}>Analyze another file</button>
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 divide-border rounded-lg border border-border bg-surface/20 sm:grid-cols-4 sm:divide-x">
@@ -218,12 +249,7 @@ function Results({ name, result, onReset }: { name: string; result: FileAnalysis
       </dl>
 
       {incidents.length > 0 ? (
-        <Panel
-          title={plural(summary.open_incidents, "incident")}
-          note={summary.open_incidents > incidents.length ? `Showing the ${incidents.length} with the highest risk.` : undefined}
-        >
-          <IncidentList incidents={incidents.map((item) => item.detail)} onOpen={setOpenId} />
-        </Panel>
+        <IncidentExplorer incidents={incidents.map((item) => item.detail)} filters={filters} onFilters={setFilters} onOpen={setOpenId} note={limited} />
       ) : (
         <Message title={summary.detections > 0 ? "No incidents" : "No rule matched"}>
           {summary.detections > 0

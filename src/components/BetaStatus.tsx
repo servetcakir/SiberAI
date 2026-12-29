@@ -5,12 +5,13 @@ const WORKS_TODAY = [
   "Detection, grouping and explained verdicts",
   "Analyzing your own file in the browser",
   "A local database and API, with a console to look through them",
+  "Searching incidents, closing them and marking false alarms",
+  "Saving a report as one file",
 ] as const;
 
 const NOT_YET = [
-  "Closing an incident or marking it as a false alarm",
-  "Searching incidents and saving a report",
   "A simple installer for Windows",
+  "Sign-in, so for now the console works only on your own computer",
 ] as const;
 
 function List({ title, items }: { title: string; items: readonly string[] }) {

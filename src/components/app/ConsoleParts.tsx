@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { formatDateTime, SEVERITY_STYLES, VERDICTS } from "@/lib/console-format";
+import { formatDateTime, SEVERITY_STYLES, STATUS_LABELS, VERDICTS } from "@/lib/console-format";
 import type { ApiIncident, ApiSeverity, ApiVerdict } from "@/types/siberai-api";
+
+export const BUTTON = "rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
+export const CONTROL_STYLES = "h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted/70 focus:border-accent/60 focus:ring-2 focus:ring-accent/20";
 
 export function ConsolePage({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
@@ -71,6 +74,9 @@ export function IncidentList({ incidents, onOpen }: { incidents: ApiIncident[]; 
                 <button type="button" onClick={() => onOpen(incident.incident_id)} className={INCIDENT_LINK}>{incident.title}</button>
               ) : (
                 <Link href={`/app/incidents/${encodeURIComponent(incident.incident_id)}`} className={INCIDENT_LINK}>{incident.title}</Link>
+              )}
+              {incident.status !== "open" && (
+                <span className="rounded border border-border px-2 py-0.5 text-xs text-muted">{STATUS_LABELS[incident.status]}</span>
               )}
             </div>
             <p className="mt-2 text-xs text-muted">
