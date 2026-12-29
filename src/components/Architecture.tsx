@@ -1,10 +1,10 @@
 const PIPELINE_STEPS = [
-  "Sysmon Events",
+  "Sysmon events",
   "Normalization",
-  "Rule Detection",
-  "Event Correlation",
-  "Decision Engine",
-  "SQLite Storage",
+  "Rule detection",
+  "Event correlation",
+  "Decision engine",
+  "SQLite storage",
   "REST API",
 ] as const;
 
@@ -17,18 +17,14 @@ export function Architecture() {
     >
       <div className="mx-auto max-w-6xl">
         <div className="mb-12 max-w-2xl">
-          <p className="mb-3 font-mono text-xs uppercase tracking-[0.2em] text-accent">
-            Architecture
-          </p>
           <h2
             id="architecture-heading"
             className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
           >
-            How the pipeline works
+            The path of one event
           </h2>
           <p className="mt-3 text-muted">
-            The path an event takes through the engine, from the Windows event
-            log to the API.
+            From the Windows event log to the API that the console reads.
           </p>
         </div>
 

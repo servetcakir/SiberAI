@@ -1,11 +1,11 @@
 import { Architecture } from "@/components/Architecture";
-import { DevelopmentStatus } from "@/components/DevelopmentStatus";
+import { BetaStatus } from "@/components/BetaStatus";
 import { Footer } from "@/components/Footer";
 import { Hero } from "@/components/Hero";
 import { Navbar } from "@/components/Navbar";
 import { NetworkBackground } from "@/components/NetworkBackground";
+import { Results } from "@/components/Results";
 import { TechnologyCards } from "@/components/TechnologyCards";
-import { Terminal } from "@/components/Terminal";
 
 export default function Home() {
   return (
@@ -22,8 +22,8 @@ export default function Home() {
           <Hero />
           <TechnologyCards />
           <Architecture />
-          <DevelopmentStatus />
-          <Terminal />
+          <Results />
+          <BetaStatus />
         </main>
       </div>
 

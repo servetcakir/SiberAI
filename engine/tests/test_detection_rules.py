@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 from unittest.mock import Mock, patch
 
@@ -53,6 +54,12 @@ class DetectionRuleTests(unittest.TestCase):
         for expected, event in samples:
             with self.subTest(rule=expected):
                 self.assertIn(expected, self.rule_ids(**event))
+
+    def test_website_and_readme_give_the_right_number_of_rules(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        count = len(RULE_FAMILY_MAP)
+        self.assertIn(f"ruleCount: {count},", (root / "src/lib/constants.ts").read_text(encoding="utf-8"))
+        self.assertIn(f"{count} rules run", (root / "README.md").read_text(encoding="utf-8"))
 
     def test_powershell_suspicious_options_requires_combination(self) -> None:
         self.assertIn("DET-PS-002", self.rule_ids(

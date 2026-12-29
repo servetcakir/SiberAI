@@ -2,12 +2,15 @@ export const SITE = {
   name: "SiberAI",
   domain: "siberai.dev",
   url: "https://siberai.dev",
-  version: "0.1",
+  version: "0.5",
+  // engine/tests/test_detection_rules.py checks this number.
+  ruleCount: 48,
   githubUrl: "https://github.com/servetcakir/SiberAI",
 } as const;
 
 export const NAV_LINKS = [
-  { label: "About", href: "#about" },
-  { label: "Technology", href: "#technology" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Results", href: "#results" },
+  { label: "Beta status", href: "#beta" },
   { label: "GitHub", href: SITE.githubUrl, external: true },
 ] as const;

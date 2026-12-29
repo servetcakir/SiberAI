@@ -1,8 +1,10 @@
+import { SITE } from "@/lib/constants";
+
 const TECHNOLOGIES = [
   {
-    title: "Rule-Based Detection",
+    title: "Detection rules",
     description:
-      "Ten rules check process events for known attack behavior, each mapped to MITRE ATT&CK.",
+      `${SITE.ruleCount} rules look for known attack behavior in programs, files, the registry, DNS and memory access. Each one is mapped to MITRE ATT&CK.`,
     icon: (
       <svg
         aria-hidden="true"
@@ -20,9 +22,9 @@ const TECHNOLOGIES = [
     ),
   },
   {
-    title: "Event Correlation",
+    title: "Connected events",
     description:
-      "Events from the same process within 15 minutes are grouped into one incident.",
+      "Events are followed through the programs that started them and the ones they started. Related activity within 15 minutes becomes one incident.",
     icon: (
       <svg
         aria-hidden="true"
@@ -43,9 +45,9 @@ const TECHNOLOGIES = [
     ),
   },
   {
-    title: "Explained Verdicts",
+    title: "Explained verdicts",
     description:
-      "A deterministic decision engine gives each incident a verdict, its reasons, and next steps for human review.",
+      "Each incident gets a verdict, the reasons behind it, and next steps. The same events always give the same answer, and a person makes the final call.",
     icon: (
       <svg
         aria-hidden="true"
@@ -67,24 +69,18 @@ const TECHNOLOGIES = [
 export function TechnologyCards() {
   return (
     <section
-      id="technology"
+      id="how-it-works"
       aria-labelledby="technology-heading"
       className="border-t border-border/60 px-6 py-24"
     >
       <div className="mx-auto max-w-6xl">
         <div className="mb-12 max-w-2xl">
-          <p className="mb-3 font-mono text-xs uppercase tracking-[0.2em] text-accent">
-            Core Technology
-          </p>
           <h2
             id="technology-heading"
             className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
           >
             From raw events to explained incidents
           </h2>
-          <p className="mt-3 text-muted">
-            What the engine does today.
-          </p>
         </div>
 
         <ul className="grid gap-4 md:grid-cols-3">

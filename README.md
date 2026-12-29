@@ -2,9 +2,9 @@
 
 SiberAI reads Windows Sysmon events, checks them against detection rules, and groups related activity into incidents with an explained verdict.
 
-The engine is written in Python. A FastAPI service exposes its results, and a Next.js app provides the website and an early dashboard.
+The engine is written in Python. A FastAPI service exposes its results, and a Next.js app provides the website and the dashboard.
 
-**Status:** version 0.1, in active development. See [what works today](#what-works-today).
+**Status:** version 0.5, beta. See [what works today](#what-works-today).
 
 [siberai.dev](https://siberai.dev)
 
@@ -277,7 +277,7 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-212 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
+213 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
 
 `npm test` checks that the engine gives the same result in the browser's Python as in normal Python.
 

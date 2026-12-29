@@ -1,64 +1,43 @@
 import Link from "next/link";
-import { SITE } from "@/lib/constants";
+import { IncidentPreview } from "@/components/IncidentPreview";
+
+const BUTTON =
+  "inline-flex h-11 items-center justify-center rounded-md px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export function Hero() {
   return (
-    <section
-      aria-labelledby="hero-heading"
-      className="relative flex min-h-[calc(100svh-4rem)] flex-col justify-center px-6 pb-20 pt-28"
-    >
-      <div className="mx-auto w-full max-w-4xl">
-        <p className="mb-6 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-accent">
-          <span
-            className="h-1.5 w-1.5 rounded-full bg-accent"
-            aria-hidden="true"
-          />
-          Windows Security Analysis
-        </p>
-
-        <h1
-          id="hero-heading"
-          className="max-w-3xl text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl"
-        >
-          See the signal in the noise.
-        </h1>
-
-        <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-          SiberAI reads Windows Sysmon events, checks them against detection
-          rules, and groups related activity into incidents with an explained
-          verdict.
-        </p>
-
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <a
-            href={SITE.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center rounded-md bg-accent px-6 text-sm font-medium text-background transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    <section aria-labelledby="hero-heading" className="relative px-6 pb-20 pt-28 lg:pb-28 lg:pt-36">
+      <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-12">
+        <div>
+          <h1
+            id="hero-heading"
+            className="text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-6xl"
           >
-            View on GitHub
-          </a>
-          <Link
-            href="/app/incidents"
-            className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-surface/50 px-6 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            Open the demo console
-          </Link>
+            See the signal in the noise.
+          </h1>
+
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+            SiberAI reads the Sysmon log of a Windows computer, finds signs of an attack, and puts everything that
+            belongs together in one incident with an explained verdict.
+          </p>
+
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Link href="/app/analyze" className={`${BUTTON} bg-accent text-background hover:bg-accent/90`}>
+              Analyze a file
+            </Link>
+            <Link
+              href="/app/incidents"
+              className={`${BUTTON} border border-border bg-surface/50 text-foreground hover:border-accent/40 hover:bg-surface`}
+            >
+              Open the demo console
+            </Link>
+          </div>
+          <p className="mt-4 text-sm leading-6 text-muted">
+            Your file stays in your browser. If you don&apos;t have one, the page has a sample.
+          </p>
         </div>
 
-        <div
-          className="mt-14 inline-flex items-center gap-3 rounded-full border border-border bg-surface/40 px-4 py-2 font-mono text-xs text-muted backdrop-blur-sm"
-          role="status"
-          aria-label="System status: in development"
-        >
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-pulse-soft rounded-full bg-amber-400/60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
-          </span>
-          <span className="uppercase tracking-wider">
-            System Status — In Development
-          </span>
-        </div>
+        <IncidentPreview />
       </div>
     </section>
   );

@@ -1,0 +1,52 @@
+import { SITE } from "@/lib/constants";
+
+const WORKS_TODAY = [
+  "Reading Sysmon events, live on Windows or from a saved log",
+  "Detection, grouping and explained verdicts",
+  "Analyzing your own file in the browser",
+  "A local database and API, with a console to look through them",
+] as const;
+
+const NOT_YET = [
+  "Closing an incident or marking it as a false alarm",
+  "Searching incidents and saving a report",
+  "A simple installer for Windows",
+] as const;
+
+function List({ title, items }: { title: string; items: readonly string[] }) {
+  return (
+    <div>
+      <h3 className="font-medium text-foreground">{title}</h3>
+      <ul className="mt-4 space-y-3 text-sm leading-6 text-muted">
+        {items.map((item) => (
+          <li key={item} className="border-l border-border pl-4">{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function BetaStatus() {
+  return (
+    <section id="beta" aria-labelledby="beta-heading" className="border-t border-border/60 px-6 py-24">
+      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.4fr]">
+        <div>
+          <h2 id="beta-heading" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Version {SITE.version} is a beta
+          </h2>
+          <p className="mt-4 leading-relaxed text-muted">
+            You can use it today. The demo console on this website shows a simulated attack, because there is no
+            computer behind it to watch.
+          </p>
+          <p className="mt-4 leading-relaxed text-muted">
+            Verdicts come from written rules, not from a trained AI model.
+          </p>
+        </div>
+        <div className="grid gap-10 sm:grid-cols-2">
+          <List title="Works today" items={WORKS_TODAY} />
+          <List title="Not there yet" items={NOT_YET} />
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -3,10 +3,10 @@ import { NAV_LINKS, SITE } from "@/lib/constants";
 
 export function Navbar() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background/70 px-6 backdrop-blur-md">
       <nav
         aria-label="Main navigation"
-        className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6"
+        className="mx-auto flex h-16 max-w-6xl items-center justify-between"
       >
         <a
           href="#"
@@ -34,10 +34,9 @@ export function Navbar() {
           </ul>
 
           <span
-            className="hidden rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-muted sm:inline-block"
-            aria-label={`Version ${SITE.version}, currently in development`}
+            className="hidden rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted sm:inline-block"
           >
-            v{SITE.version} • Development
+            v{SITE.version} beta
           </span>
 
           <details className="relative sm:hidden">

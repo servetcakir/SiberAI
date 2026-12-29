@@ -13,10 +13,10 @@ export function Footer() {
             </span>
           </div>
           <p className="mt-2 text-sm text-muted">
-            Windows Threat Detection and Incident Analysis
+            Windows threat detection and incident analysis
           </p>
           <p className="mt-4 text-xs text-muted/80">
-            Currently in active development.
+            Version {SITE.version} beta
           </p>
         </div>
 

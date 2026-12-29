@@ -10,10 +10,6 @@ const NAV_ITEMS = [
   { label: "Incidents", href: "/app/incidents", icon: "incidents" },
   { label: "Security Events", href: "/app/security-events", icon: "events" },
   { label: "Analyze a file", href: "/app/analyze", icon: "file" },
-  { label: "AI Analysis", icon: "analysis" },
-  { label: "Assets", icon: "assets" },
-  { label: "AI Analyst", icon: "analyst" },
-  { label: "Settings", icon: "settings" },
 ] as const;
 
 function NavigationIcon({ name }: { name: (typeof NAV_ITEMS)[number]["icon"] }) {
@@ -55,30 +51,6 @@ function NavigationIcon({ name }: { name: (typeof NAV_ITEMS)[number]["icon"] }) 
           <path d="M14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5" {...common} />
         </>
       )}
-      {name === "analysis" && (
-        <>
-          <path d="M4 19V9M10 19V5M16 19v-7M22 19V3" {...common} />
-          <path d="M2 19h20" {...common} />
-        </>
-      )}
-      {name === "assets" && (
-        <>
-          <rect x="3" y="4" width="18" height="13" rx="2" {...common} />
-          <path d="M8 21h8M12 17v4" {...common} />
-        </>
-      )}
-      {name === "analyst" && (
-        <>
-          <path d="M5 18.5 3 21l.7-3.7A8 8 0 1 1 7 20" {...common} />
-          <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" {...common} />
-        </>
-      )}
-      {name === "settings" && (
-        <>
-          <circle cx="12" cy="12" r="3" {...common} />
-          <path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a8 8 0 0 0-1.8-1L14.4 3h-4.8l-.4 3.1a8 8 0 0 0-1.8 1l-2.4-1-2 3.4L5.1 11a7 7 0 0 0 0 2L3 14.5l2 3.4 2.4-1a8 8 0 0 0 1.8 1l.4 3.1h4.8l.4-3.1a8 8 0 0 0 1.8-1l2.4 1 2-3.4-2.1-1.5a7 7 0 0 0 .1-1Z" {...common} />
-        </>
-      )}
     </svg>
   );
 }
@@ -87,22 +59,8 @@ function NavigationItems() {
   const pathname = usePathname();
 
   return NAV_ITEMS.map((item) => {
-    const isActive = "href" in item && (
-      item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href)
-    );
-    const content = (
-      <>
-        <NavigationIcon name={item.icon} />
-        <span>{item.label}</span>
-        {!("href" in item) && (
-          <span className="ml-auto rounded border border-border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-muted/70">
-            Soon
-          </span>
-        )}
-      </>
-    );
-
-    return "href" in item ? (
+    const isActive = item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
+    return (
       <Link
         key={item.label}
         href={item.href}
@@ -113,16 +71,9 @@ function NavigationItems() {
             : "border border-transparent text-muted transition-colors hover:bg-surface/50 hover:text-foreground"
         }`}
       >
-        {content}
+        <NavigationIcon name={item.icon} />
+        <span>{item.label}</span>
       </Link>
-    ) : (
-      <span
-        key={item.label}
-        aria-disabled="true"
-        className="flex h-10 shrink-0 cursor-not-allowed items-center gap-3 rounded-md px-3 text-sm text-muted/60"
-      >
-        {content}
-      </span>
     );
   });
 }
@@ -143,23 +94,12 @@ export function AppNavigation() {
         </div>
 
         <nav aria-label="Application navigation" className="flex-1 px-3 py-5">
-          <p className="mb-2 px-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted/70">
-            Workspace
-          </p>
           <div className="space-y-1">
             <NavigationItems />
           </div>
         </nav>
 
-        <div className="border-t border-border p-4">
-          <div className="rounded-md border border-border bg-surface/30 p-3">
-            <div className="flex items-center gap-2 text-xs text-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
-              In development
-            </div>
-            <p className="mt-1.5 font-mono text-[10px] text-muted">Version {SITE.version} preview</p>
-          </div>
-        </div>
+        <p className="border-t border-border px-5 py-4 text-xs text-muted">Version {SITE.version} beta</p>
       </aside>
 
       <header className="sticky top-0 z-40 border-b border-border bg-[#080d15]/95 backdrop-blur lg:hidden">
