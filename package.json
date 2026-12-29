@@ -1,6 +1,6 @@
 {
   "name": "siberai",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "prepare-analyzer": "node scripts/prepare-analyzer.mjs",
@@ -11,9 +11,10 @@
     "start": "next start --hostname localhost",
     "lint": "eslint",
     "pretest": "npm run prepare-analyzer",
-    "test": "node --test scripts/test-analyzer.mjs scripts/test-console.mjs"
+    "test": "node --test scripts/test-analyzer.mjs scripts/test-console.mjs scripts/test-explanations.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "next": "16.5.3",
     "pyodide": "314.0.8",
     "react": "19.2.8",

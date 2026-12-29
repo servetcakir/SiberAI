@@ -36,7 +36,7 @@ def get_storage() -> Iterator[SQLiteStorage]:
 
 
 def create_app() -> FastAPI:
-    application = FastAPI(title="SiberAI Engine API", version="0.6.0")
+    application = FastAPI(title="SiberAI Engine API", version="0.7.0")
     application.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:3000"],

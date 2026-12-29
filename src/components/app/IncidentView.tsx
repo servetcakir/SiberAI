@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { Panel, SeverityBadge, VerdictText } from "@/components/app/ConsoleParts";
+import { IncidentSummary } from "@/components/app/IncidentSummary";
 import { ProcessTree } from "@/components/app/ProcessTree";
 import { describeEvent, formatDateTime, formatTime, readable, techniqueName, techniqueUrl } from "@/lib/console-format";
 import type { ApiIncidentAnalysis, ApiIncidentDetail } from "@/types/siberai-api";
 
 /** One incident with its process tree and timeline. Events from a visitor's file have no page to link to. */
-export function IncidentView({ detail, analysis, linkEvents = true, actions }: {
+export function IncidentView({ detail, analysis, linkEvents = true, actions, explanation }: {
   detail: ApiIncidentDetail;
   analysis: ApiIncidentAnalysis | null;
   linkEvents?: boolean;
   actions?: React.ReactNode;
+  /** Shown under the summary. */
+  explanation?: React.ReactNode;
 }) {
   const detectionsByEvent = Map.groupBy(detail.detections, (item) => item.event_id);
   const first = detail.events[0];
@@ -38,6 +41,7 @@ export function IncidentView({ detail, analysis, linkEvents = true, actions }: {
 
       <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.5fr)]">
         <div className="min-w-0 space-y-5">
+          <IncidentSummary detail={detail}>{explanation}</IncidentSummary>
           <Panel title="Process tree" note="Which program started which. A red edge marks a process that triggered a rule.">
             <ProcessTree nodes={detail.process_tree} linkEvents={linkEvents} />
           </Panel>

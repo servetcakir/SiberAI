@@ -1,6 +1,7 @@
 import {
   describeEvent, formatDateTime, formatTime, readable, STATUS_LABELS, techniqueName, techniqueUrl, VERDICTS,
 } from "./console-format.ts";
+import { describeOthers, summarizeIncident } from "./incident-summary.ts";
 import type { ApiIncidentAnalysis, ApiIncidentDetail, ApiProcessNode } from "@/types/siberai-api";
 
 export interface ReportIncident {
@@ -48,7 +49,7 @@ function fact(label: string, value: string): Html {
 }
 
 function list(title: string, items: Html[]): Html {
-  return items.length ? html`<h3>${title}</h3><ul>${items.map((item) => html`<li>${item}</li>`)}</ul>` : NOTHING;
+  return items.length ? html`<h3>${title}</h3><ul>${items.map((item) => html`<li class="text">${item}</li>`)}</ul>` : NOTHING;
 }
 
 function processHtml(node: ApiProcessNode): Html {
@@ -66,6 +67,7 @@ ${rules.map(([detection, ...repeats]) => html`<p>${readable(detection.severity)}
 function incidentHtml({ detail, analysis }: ReportIncident): Html {
   const rules = Map.groupBy(detail.detections, (item) => item.event_id);
   const first = detail.events[0];
+  const summary = summarizeIncident(detail);
   return html`<article>
 <h2 class="text">${detail.title}</h2>
 <dl>${[
@@ -76,6 +78,9 @@ function incidentHtml({ detail, analysis }: ReportIncident): Html {
     fact("Host", detail.host ?? "Unknown"),
     ...(first ? [fact("First event", formatDateTime(first.timestamp))] : []),
   ]}</dl>
+${list("What happened", summary.steps.map((step) => html`${step}`))}
+${summary.others.length ? html`<p class="muted text">Also ran: ${describeOthers(summary)}</p>` : NOTHING}
+${list("Why it matters", summary.why.map((reason) => html`${reason}`))}
 ${analysis ? list("Why this verdict", analysis.reason_codes.map((code) => html`${readable(code)}`)) : NOTHING}
 ${analysis ? list("Recommended actions", analysis.recommended_actions.map((code) => html`${readable(code)}`)) : NOTHING}
 ${analysis ? list("MITRE ATT&CK techniques", analysis.mitre_techniques.map((id) => html`<a href="${techniqueUrl(id)}" rel="noreferrer">${id}</a> ${techniqueName(id) ?? ""}`)) : NOTHING}

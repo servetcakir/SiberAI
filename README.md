@@ -4,7 +4,7 @@ SiberAI reads Windows Sysmon events, checks them against detection rules, and gr
 
 The engine is written in Python. A FastAPI service exposes its results, and a Next.js app provides the website and the dashboard.
 
-**Status:** version 0.6, beta. See [what works today](#what-works-today).
+**Status:** version 0.7, beta. See [what works today](#what-works-today).
 
 [siberai.dev](https://siberai.dev)
 
@@ -211,7 +211,29 @@ A closed incident or a false alarm no longer changes. If the same programs trigg
 
 **Download report** saves one incident, or the whole analysis of a file, as a single HTML file. It loads nothing from the internet. It can contain user names, file paths and commands from the log, so check it before you share it.
 
+Each incident starts with **What happened**: the steps in order, in plain sentences. SiberAI writes it from the rules and the log with fixed sentences, so it needs no AI and works for your own file too. The report includes it.
+
 On siberai.dev there is no engine to save to, so your changes stay in your browser tab.
+
+## Explain with Claude
+
+This is optional and off by default. When you turn it on, an incident's page on your own computer gets an **Explain with Claude** button. Claude, an AI model made by Anthropic, then explains the incident in its own words.
+
+To use it, sign in to a [Claude API](https://platform.claude.com) account that has credit, with [Anthropic's `ant` tool](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart):
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY
+```
+
+Then add `SIBERAI_CLAUDE=on` to `.env.local` and restart the dashboard. In a small test in December 2026, one explanation cost about one cent.
+
+- You see the exact text before anything is sent. It holds the programs, commands, files and addresses of that incident.
+- User names, computer names and passwords are hidden where SiberAI recognizes them. It can miss some, so read the text.
+- Claude cannot change the verdict or the incident. It gets no tools, and it is told not to follow instructions found in a log.
+- AI can be wrong. The page warns you when an answer names a file or address that was not in the text.
+- Answers are not saved. The button is never on siberai.dev, and a file you analyze in the browser is never sent.
+
+Anthropic [normally deletes API data within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) and [does not train on it by default](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training).
 
 ## What works today
 
@@ -219,8 +241,9 @@ On siberai.dev there is no engine to save to, so your changes stay in your brows
 |---|---|
 | Sysmon collection, normalization, detection, correlation, analysis | Working |
 | SQLite storage and REST API | Working |
-| Dashboard: Overview, Incidents, Security Events, marking incidents, reports | Working. Shows bundled demo data when no API address is set |
+| Dashboard: Overview, Incidents, Security Events, incident summaries, marking incidents, reports | Working. Shows bundled demo data when no API address is set |
 | Analyze a file | Working. Runs the engine in the browser |
+| Explain with Claude | Working, on your own computer only. Off by default |
 | Machine learning | Feature extraction only. No model has been trained |
 
 ## Run it
@@ -268,7 +291,7 @@ Interactive documentation is at `http://127.0.0.1:8000/docs`. Set `SIBERAI_DATAB
 | `GET /api/incidents/{incident_id}/analysis` | Verdict, reasons and recommended actions |
 | `PATCH /api/incidents/{incident_id}` | The incident, after changing its status to `open`, `closed` or `false_alarm` |
 
-The API has no authentication. Keep it on your own machine. It answers only requests sent to `127.0.0.1` or `localhost`, and browsers do not let other websites change an incident. The dashboard also listens only on your own computer.
+The API has no authentication. Keep it on your own machine. It answers only requests sent to `127.0.0.1` or `localhost`, and browsers do not let other websites change an incident. The dashboard also listens only on your own computer. With an engine behind it, the console refuses requests made under any other name.
 
 ### Dashboard
 
@@ -290,7 +313,7 @@ python -m unittest discover -s engine/tests -t .
 
 218 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
 
-`npm test` checks that the engine gives the same result in the browser's Python as in normal Python. It also tests the incident filters and the report.
+`npm test` checks that the engine gives the same result in the browser's Python as in normal Python. It also tests the incident filters, the report, the summaries and the text for Claude.
 
 If you change the rules or the demo, update the website's demo data and sample file with `python -m engine.demo`.
 

@@ -3,6 +3,7 @@ import { SITE } from "@/lib/constants";
 const WORKS_TODAY = [
   "Reading Sysmon events, live on Windows or from a saved log",
   "Detection, grouping and explained verdicts",
+  "A plain summary of what happened in each incident",
   "Analyzing your own file in the browser",
   "A local database and API, with a console to look through them",
   "Searching incidents, closing them and marking false alarms",
@@ -40,7 +41,8 @@ export function BetaStatus() {
             computer behind it to watch.
           </p>
           <p className="mt-4 leading-relaxed text-muted">
-            Verdicts come from written rules, not from a trained AI model.
+            Verdicts come from written rules, not from a trained AI model. On your own computer you can also ask Claude
+            to explain an incident, if you turn that on. It cannot change the verdict.
           </p>
         </div>
         <div className="grid gap-10 sm:grid-cols-2">

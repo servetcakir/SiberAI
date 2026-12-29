@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EngineUnavailable } from "@/components/app/ConsoleParts";
+import { ClaudeExplanation } from "@/components/app/ClaudeExplanation";
 import { ConsoleIncidentActions } from "@/components/app/IncidentActions";
 import { IncidentView } from "@/components/app/IncidentView";
+import { claudeEnabled } from "@/lib/claude";
+import { incidentFacts } from "@/lib/incident-facts";
 import { getIncident, isDemo, SiberAiApiError } from "@/lib/siberai-api";
 
 export const metadata: Metadata = { title: "Incident | SiberAI" };
@@ -41,6 +44,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ incid
         detail={incident.detail}
         analysis={incident.analysis}
         actions={<ConsoleIncidentActions detail={incident.detail} analysis={incident.analysis} demo={isDemo()} />}
+        explanation={claudeEnabled() && <ClaudeExplanation incidentId={incident.detail.incident_id} text={incidentFacts(incident.detail).text} />}
       />
     </main>
   );
