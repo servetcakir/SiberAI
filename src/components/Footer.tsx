@@ -40,6 +40,22 @@ export function Footer() {
                 {SITE.domain}
               </a>
             </li>
+            <li>
+              <a
+                href="/privacy"
+                className="text-muted transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Privacy
+              </a>
+            </li>
+            <li>
+              <a
+                href="/terms"
+                className="text-muted transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                Terms
+              </a>
+            </li>
           </ul>
         </nav>
       </div>
