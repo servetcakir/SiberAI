@@ -74,8 +74,8 @@ class ReadEventFileTests(unittest.TestCase):
 
     def test_unusable_files_say_why(self) -> None:
         cases = {
-            "no_events": [b"", b"hello", b"<Events></Events>", b"\x89PNG\r\n\x1a\n", bytes(range(256))],
-            "evtx": [b"ElfFile\x00" + bytes(100)],
+            "no_events": [b"", b"hello", b"<Events></Events>", b"\x89PNG\r\n\x1a\n", bytes(range(256)),
+                          b"ElfFile\x00", b"ElfFile\x00" + bytes(100_000)],
         }
         for code, files in cases.items():
             for data in files:
@@ -131,7 +131,7 @@ class AnalyzeFileTests(unittest.TestCase):
         self.assertEqual((result["incidents"], result["summary"]["detections"]), ([], 0))
 
     def test_only_the_standard_library_is_needed(self) -> None:
-        code = "import engine.file_analysis, sys; print({'pydantic', 'fastapi'} & set(sys.modules))"
+        code = "import engine.file_analysis, sys; print({'pydantic', 'fastapi', 'Evtx'} & set(sys.modules))"
         output = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
         self.assertEqual(output.strip(), "set()")
 

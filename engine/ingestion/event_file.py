@@ -1,4 +1,4 @@
-"""Read Sysmon events from an exported XML file."""
+"""Read Sysmon events from a Windows .evtx log or an exported XML file."""
 
 import re
 from collections.abc import Iterator
@@ -10,9 +10,12 @@ from engine.models.event import SecurityEvent
 
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
+# Windows keeps up to 64 MB of Sysmon events unless someone changes it.
+MAX_EVTX_BYTES = 80 * 1024 * 1024
 MAX_FILE_EVENTS = 10_000
 _EVENT_START = re.compile(r"<Event(?=[\s>])")
 _EVENT_END = "</Event>"
+_EVTX_START = b"ElfFile\x00"
 
 
 class EventFileError(ValueError):
@@ -29,20 +32,25 @@ class EventFile:
     events: list[tuple[SecurityEvent, int | None]] = field(default_factory=list)
     damaged: int = 0
     unsupported: int = 0
+    # True when a full log had older events that were not read.
+    older_not_read: bool = False
 
 
 def read_event_file(data: bytes) -> EventFile:
     """Read every supported event. Damaged events and other event types are counted and skipped."""
 
-    if data.startswith(b"ElfFile\x00"):
-        raise EventFileError("evtx", "This is a Windows .evtx file. Export the events as XML.")
-    if len(data) > MAX_FILE_BYTES:
-        raise EventFileError("too_large", f"The file is larger than {MAX_FILE_BYTES // 1024 // 1024} MB.")
+    is_evtx = data.startswith(_EVTX_START)
+    limit = MAX_EVTX_BYTES if is_evtx else MAX_FILE_BYTES
+    if len(data) > limit:
+        raise EventFileError("too_large", f"The file is larger than {limit // 1024 // 1024} MB.")
 
     result = EventFile()
     seen: set[tuple[str, str | None, str]] = set()
     used_ids: set[str] = set()
-    for xml in _event_documents(_decode(data)):
+    for xml in _evtx_documents(data) if is_evtx else _event_documents(_decode(data)):
+        if xml is None:
+            result.unsupported += 1
+            continue
         try:
             parsed = parse_sysmon_xml(xml) if xml else None
             event = normalize_sysmon_event(parsed) if parsed else None
@@ -67,6 +75,9 @@ def read_event_file(data: bytes) -> EventFile:
         used_ids.add(event.event_id)
 
         if len(result.events) == MAX_FILE_EVENTS:
+            if is_evtx:
+                result.older_not_read = True
+                break
             raise EventFileError("too_many_events", f"The file has more than {MAX_FILE_EVENTS:,} events.")
         record = str(parsed["_System"].get("RecordID") or "")
         result.events.append((event, int(record) if record.isdecimal() else None))
@@ -75,6 +86,13 @@ def read_event_file(data: bytes) -> EventFile:
         raise EventFileError("no_events", "No Sysmon events were found in this file.")
     result.events.sort(key=lambda item: (item[0].timestamp, item[1] or 0))
     return result
+
+
+def _evtx_documents(data: bytes) -> Iterator[str | None]:
+    # Imported here so that XML files do not need python-evtx.
+    from engine.ingestion.evtx_file import read_evtx_events
+
+    return read_evtx_events(data)
 
 
 def _decode(data: bytes) -> str:

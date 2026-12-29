@@ -20,7 +20,12 @@ function withoutClock(value) {
   );
 }
 
-const analyze = createAnalyzer(await loadPyodide(), await json("public/analyzer/generated/engine.json"));
+const pyodide = await loadPyodide();
+const analyze = createAnalyzer(
+  pyodide,
+  await json("public/analyzer/generated/engine.json"),
+  new Uint8Array(await read("public/analyzer/generated/python_evtx.whl")),
+);
 
 test("the sample file gives the demo incidents", async () => {
   const snapshot = await json("src/lib/demo-snapshot.json");
@@ -35,4 +40,17 @@ test("a file without events gives a reason, and the next file still works", asyn
   assert.deepEqual(analyze(new TextEncoder().encode("hello"), () => {}), { error: "no_events" });
   const { result } = analyze(new Uint8Array(await read("public/sample-sysmon.xml")), () => {});
   assert.equal(result.incidents.length, 2);
+});
+
+test("a Windows .evtx file gives the same incidents", async () => {
+  pyodide.FS.writeFile("evtx_builder.py", String(await read("engine/tests/evtx_builder.py")));
+  const bytes = pyodide.runPython(`
+from evtx_builder import build_evtx
+from engine.demo import SNAPSHOT_START, demo_events
+build_evtx(demo_events(SNAPSHOT_START))
+`).toJs();
+  const { result } = analyze(bytes, () => {});
+  const snapshot = await json("src/lib/demo-snapshot.json");
+  assert.deepEqual(result.summary, snapshot.summary);
+  assert.deepEqual(withoutClock(result.incidents), withoutClock(snapshot.incidents));
 });

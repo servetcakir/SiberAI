@@ -121,5 +121,7 @@ export interface FileAnalysis {
   first_event_at: string;
   damaged: number;
   unsupported: number;
+  /** True when a full .evtx log had more events than the engine reads at once. */
+  older_not_read: boolean;
   incidents: { detail: ApiIncidentDetail; analysis: ApiIncidentAnalysis }[];
 }

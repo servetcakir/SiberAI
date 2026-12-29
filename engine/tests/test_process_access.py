@@ -1,9 +1,6 @@
 import os
-import re
 import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 from xml.sax.saxutils import escape
 
@@ -157,14 +154,6 @@ class IncidentTests(unittest.TestCase):
 
 
 class QueryTests(unittest.TestCase):
-    def test_website_command_uses_the_same_query(self) -> None:
-        page = Path("src/components/app/FileAnalyzer.tsx").read_text(encoding="utf-8")
-        command = re.search(r"const EXPORT_COMMAND =\s*String\.raw`([^`]+)`;", page)
-        self.assertIsNotNone(command)
-        self.assertIn(f'/q:"{supported_event_query()}"', command[1])
-        # Command Prompt accepts at most 8,191 characters.
-        self.assertLess(len(command[1]), 8000)
-
     @unittest.skipUnless(os.name == "nt", "wevtutil exists only on Windows")
     def test_windows_accepts_the_query(self) -> None:
         # Sysmon is not needed: any log checks whether Windows understands the query.
@@ -174,15 +163,6 @@ class QueryTests(unittest.TestCase):
                     ["wevtutil", "qe", "System", f"/q:{query}", "/c:1", "/f:xml"], capture_output=True, text=True,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-
-    @unittest.skipUnless(os.name == "nt", "Command Prompt exists only on Windows")
-    def test_command_prompt_runs_the_website_command(self) -> None:
-        page = Path("src/components/app/FileAnalyzer.tsx").read_text(encoding="utf-8")
-        command = re.search(r"String\.raw`([^`]+)`;", page)[1].replace("Microsoft-Windows-Sysmon/Operational", "System")
-        with tempfile.TemporaryDirectory() as folder:
-            result = subprocess.run(command, shell=True, cwd=folder, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue((Path(folder) / "sysmon.xml").exists())
 
 
 if __name__ == "__main__":

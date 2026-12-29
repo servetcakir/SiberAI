@@ -17,9 +17,13 @@ run
 /**
  * @param pyodide a loaded Pyodide instance
  * @param {Record<string, string>} sources engine files by path
+ * @param {Uint8Array} evtxWheel the python-evtx package
  * @returns {(data: Uint8Array, onProgress: (done: number, total: number) => void) => object}
  */
-export function createAnalyzer(pyodide, sources) {
+export function createAnalyzer(pyodide, sources, evtxWheel) {
+  pyodide.unpackArchive(evtxWheel, "wheel");
+  // python-evtx uses this package only to print bytes, which the engine never does.
+  pyodide.FS.writeFile("hexdump.py", "");
   for (const [name, source] of Object.entries(sources)) {
     pyodide.FS.mkdirTree(name.slice(0, name.lastIndexOf("/")));
     pyodide.FS.writeFile(name, source);

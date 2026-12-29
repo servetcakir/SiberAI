@@ -66,9 +66,11 @@ Confidence values are fixed heuristics, not probabilities from a trained model.
 
 ## Analyze your own events
 
-[siberai.dev/app/analyze](https://siberai.dev/app/analyze) runs the engine on a Sysmon XML file, up to 20 MB and 10,000 events. The page shows the command that creates one on Windows, and has a sample file.
+[siberai.dev/app/analyze](https://siberai.dev/app/analyze) runs the engine on a Sysmon log saved from Windows. The page shows how to save one, and has a sample file.
 
-The engine runs in the browser with [Pyodide](https://pyodide.org), so the file is never uploaded. It is the same Python code as the rest of the project, not a second version.
+It reads `.evtx` files up to 80 MB, which is more than a full Sysmon log with the default size. From a longer log it uses the newest 10,000 events. XML files work too, up to 20 MB and 10,000 events.
+
+The engine runs in the browser with [Pyodide](https://pyodide.org), so the file is never uploaded. It is the same Python code as the rest of the project, not a second version. [python-evtx](https://github.com/williballenthin/python-evtx) reads the `.evtx` format.
 
 ## Detection rules
 
@@ -123,6 +125,8 @@ Rules check the name stored inside a program as well as its file name, so renami
 
 ## Tested against recorded attacks
 
+### Security Datasets
+
 The engine was run on 121 recordings of real attack techniques from [Security Datasets](https://github.com/OTRF/Security-Datasets) (commit `d9d40ef`), which were made in a lab. Together they hold about 341,000 Sysmon events of the kinds the engine reads.
 
 The recordings were split before anything was measured. 17 rules were written from the first group only. The second group was kept aside and measured once, after the rules were finished.
@@ -142,6 +146,14 @@ Most of what it still misses is one of these:
 
 - commands that are also ordinary, such as `net user`
 - attacks where the attacker was already inside when the recording started
+
+### EVTX-ATTACK-SAMPLES
+
+The finished 42 rules were then run once on [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) (commit `4ceed2f`), a different collection that no rule was written from. **29 of its 181 usable files opened an incident.** Another 19 matched a medium rule only.
+
+This is a harder test. More than half of the files hold five events or fewer, cut out of a longer recording, so there is less to notice. It also shows a real gap: of the 36 files about getting administrator rights without the Windows prompt (UAC bypass), only 1 opened an incident.
+
+A file is usable when it has at least one event the engine reads. The other 96 hold different logs or other Sysmon events, and one file is a copy.
 
 ## Sysmon events
 
@@ -243,7 +255,7 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-202 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
+212 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
 
 `npm test` checks that the engine gives the same result in the browser's Python as in normal Python.
 
@@ -253,7 +265,7 @@ If you change the rules or the demo, update the website's demo data and sample f
 
 ```
 engine/
-  ingestion/     Sysmon collection, XML parsing and normalization
+  ingestion/     Sysmon collection, .evtx and XML reading, normalization
   detection/     detection rules
   correlation/   incident grouping by process tree
   analysis/      decision engine and process tree

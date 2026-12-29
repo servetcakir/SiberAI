@@ -1,6 +1,6 @@
 """Analyze one exported file in memory. The website runs this in the visitor's browser.
 
-It needs only the Python standard library, and nothing is saved.
+It needs only the Python standard library, and python-evtx for .evtx files. Nothing is saved.
 """
 
 from collections.abc import Callable
@@ -46,6 +46,7 @@ def analyze_file(data: bytes, on_progress: Callable[[int, int], object] | None =
             "first_event_at": _plain(file.events[0][0].timestamp),
             "damaged": file.damaged,
             "unsupported": file.unsupported,
+            "older_not_read": file.older_not_read,
             "incidents": [
                 _incident(storage, item.incident_id) for item in storage.highest_risk_incidents(MAX_INCIDENTS)
             ],

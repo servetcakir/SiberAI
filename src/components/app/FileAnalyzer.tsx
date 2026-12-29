@@ -6,16 +6,16 @@ import { IncidentView } from "@/components/app/IncidentView";
 import { formatDateTime } from "@/lib/console-format";
 import type { FileAnalysis } from "@/types/siberai-api";
 
-const MAX_FILE_MB = 20;
+// Windows keeps up to 64 MB of Sysmon events unless someone changes it.
+const MAX_EVTX_MB = 80;
+const MAX_XML_MB = 20;
 const SAMPLE = "/sample-sysmon.xml";
-const EXPORT_COMMAND =
-  String.raw`wevtutil qe Microsoft-Windows-Sysmon/Operational /q:"*[System[(EventID=1 or EventID=3 or EventID=8 or EventID=11 or EventID=13 or EventID=22)] or (System[(EventID=10)] and EventData[Data[@Name='TargetImage']='C:\Windows\system32\lsass.exe' or Data[@Name='TargetImage']='C:\Windows\System32\lsass.exe' or Data[@Name='TargetImage']='C:\WINDOWS\system32\lsass.exe' or Data[@Name='TargetImage']='C:\WINDOWS\System32\lsass.exe' or Data[@Name='TargetImage']='C:\windows\system32\lsass.exe' or Data[@Name='TargetImage']='C:\windows\System32\lsass.exe'])]" /c:5000 /rd:true /f:xml > sysmon.xml`;
+const EXPORT_COMMAND = "wevtutil epl Microsoft-Windows-Sysmon/Operational sysmon.evtx";
 
 const ERRORS: Record<string, { title: string; text: string }> = {
-  evtx: { title: "This is an .evtx file", text: "The engine reads XML. Export the events again with the command below." },
-  too_large: { title: `The file is larger than ${MAX_FILE_MB} MB`, text: "Export fewer events, then try again." },
+  too_large: { title: "The file is too large", text: `An .evtx file can be up to ${MAX_EVTX_MB} MB, and an XML file up to ${MAX_XML_MB} MB.` },
   too_many_events: { title: "The file has more than 10,000 events", text: "Export fewer events, then try again." },
-  no_events: { title: "No Sysmon events in this file", text: "Choose an XML file exported from the Sysmon log. The command below creates one." },
+  no_events: { title: "No Sysmon events in this file", text: "Choose a file saved from the Sysmon log. The steps below show how." },
   engine_not_loaded: { title: "The engine did not load", text: "Check your connection and try again. An up-to-date browser is needed." },
   sample_not_loaded: { title: "The sample file did not load", text: "Check your connection and try again." },
   failed: { title: "The engine could not finish", text: "Something went wrong while reading this file. A file with fewer events may work." },
@@ -42,7 +42,7 @@ export function FileAnalyzer() {
   useEffect(() => stopWorker, []);
 
   function analyze(file: File) {
-    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+    if (file.size > MAX_EVTX_MB * 1024 * 1024) {
       setState({ step: "choose", error: "too_large" });
       return;
     }
@@ -102,13 +102,13 @@ function ChooseFile({ error, onFile, onSample }: { error?: string; onFile: (file
         }}
         className={`rounded-lg border border-dashed px-6 py-12 text-center transition-colors ${dragging ? "border-accent bg-accent/[0.08]" : "border-muted/40 bg-surface/20"}`}
       >
-        <p className="text-base font-semibold text-foreground">Drop a Sysmon XML file here</p>
+        <p className="text-base font-semibold text-foreground">Drop a Sysmon log here</p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <label className="cursor-pointer rounded-md bg-accent px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2 focus-within:ring-offset-background">
             Choose a file
             <input
               type="file"
-              accept=".xml,text/xml,application/xml"
+              accept=".evtx,.xml,text/xml,application/xml"
               className="sr-only"
               onChange={(event) => { const file = event.target.files?.[0]; if (file) onFile(file); }}
             />
@@ -124,13 +124,13 @@ function ChooseFile({ error, onFile, onSample }: { error?: string; onFile: (file
         <ol className="list-decimal space-y-3 py-4 pl-9 pr-4 text-sm leading-6 text-foreground marker:text-muted">
           <li>Open Command Prompt as administrator.</li>
           <li>
-            Run this command. It saves the last 5,000 events that the engine can read:
+            Run this command. It saves the Sysmon log to a file:
             <code className="mt-2 block select-all rounded-md border border-border bg-background px-3 py-2 font-mono text-xs leading-5 [overflow-wrap:anywhere]">{EXPORT_COMMAND}</code>
           </li>
-          <li>Choose the new sysmon.xml file here.</li>
+          <li>Choose the new sysmon.evtx file here.</li>
         </ol>
         <p className="border-t border-border px-4 py-3 text-xs leading-5 text-muted">
-          Up to {MAX_FILE_MB} MB and 10,000 events. The first analysis downloads the engine, about 6 MB.
+          Up to {MAX_EVTX_MB} MB. From a longer log, the newest 10,000 events are used. The first analysis downloads the engine, about 6 MB.
         </p>
       </Panel>
     </div>
@@ -140,7 +140,7 @@ function ChooseFile({ error, onFile, onSample }: { error?: string; onFile: (file
 function Working({ name, progress, onCancel }: { name: string; progress?: { done: number; total: number }; onCancel: () => void }) {
   return (
     <section className="max-w-4xl rounded-lg border border-border bg-surface/20 px-6 py-12 text-center">
-      <h2 role="status" className="text-base font-semibold text-foreground">{progress ? "Analyzing" : "Starting the engine"}</h2>
+      <h2 role="status" className="text-base font-semibold text-foreground">{progress ? "Analyzing" : "Reading the file"}</h2>
       <p className="mt-2 text-sm text-muted [overflow-wrap:anywhere]">{name}</p>
       <progress
         aria-label="Analysis progress"
@@ -184,6 +184,7 @@ function Results({ name, result, onReset }: { name: string; result: FileAnalysis
   }
 
   const skipped = [
+    result.older_not_read && "Only the newest events were read.",
     result.damaged > 0 && `${plural(result.damaged, "damaged event")} skipped.`,
     result.unsupported > 0 && `${plural(result.unsupported, "event")} skipped because no rule uses them.`,
   ].filter(Boolean).join(" ");

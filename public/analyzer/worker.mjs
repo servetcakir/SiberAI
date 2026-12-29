@@ -5,16 +5,18 @@ import { createAnalyzer } from "./analyzer.mjs";
 let analyzer;
 
 async function loadAnalyzer() {
-  const [{ loadPyodide }, response] = await Promise.all([
-    import("./generated/pyodide.mjs"),
-    fetch(new URL("./generated/engine.json", import.meta.url)),
+  const load = async (name) => {
+    const response = await fetch(new URL(`./generated/${name}`, import.meta.url));
+    if (!response.ok) throw new Error(`${name} returned ${response.status}`);
+    return response;
+  };
+  const [pyodide, sources, evtxWheel] = await Promise.all([
+    import("./generated/pyodide.mjs").then(({ loadPyodide }) =>
+      loadPyodide({ indexURL: new URL("./generated/", import.meta.url).href })),
+    load("engine.json").then((response) => response.json()),
+    load("python_evtx.whl").then((response) => response.arrayBuffer()),
   ]);
-  if (!response.ok) throw new Error(`The engine files returned ${response.status}`);
-  const [pyodide, sources] = await Promise.all([
-    loadPyodide({ indexURL: new URL("./generated/", import.meta.url).href }),
-    response.json(),
-  ]);
-  return createAnalyzer(pyodide, sources);
+  return createAnalyzer(pyodide, sources, new Uint8Array(evtxWheel));
 }
 
 self.onmessage = async ({ data: file }) => {
