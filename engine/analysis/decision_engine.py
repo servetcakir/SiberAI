@@ -14,7 +14,7 @@ from engine.models.detection import Severity
 from engine.models.incident import Incident
 
 
-DECISION_ENGINE_VERSION = "decision-v4"
+DECISION_ENGINE_VERSION = "decision-v5"
 
 
 class EventLike(Protocol):
@@ -77,6 +77,12 @@ _RULE_REASONS = {
     "DET-CRED-006": ReasonCode.CREDENTIAL_ACCESS_INDICATOR,
     "DET-INJECT-001": ReasonCode.CODE_INJECTION,
     "DET-INJECT-002": ReasonCode.CODE_INJECTION,
+    "DET-UAC-001": ReasonCode.ADMIN_RIGHTS_WITHOUT_APPROVAL,
+    "DET-UAC-002": ReasonCode.ADMIN_RIGHTS_WITHOUT_APPROVAL,
+    "DET-UAC-003": ReasonCode.ADMIN_RIGHTS_WITHOUT_APPROVAL,
+    "DET-UAC-004": ReasonCode.ADMIN_RIGHTS_WITHOUT_APPROVAL,
+    "DET-UAC-005": ReasonCode.ADMIN_RIGHTS_WITHOUT_APPROVAL,
+    "DET-UAC-006": ReasonCode.ADMIN_RIGHTS_WITHOUT_APPROVAL,
 }
 _BEHAVIOR_FAMILY = {
     ReasonCode.ENCODED_POWERSHELL: "powershell",
@@ -96,6 +102,7 @@ _BEHAVIOR_FAMILY = {
     ReasonCode.WEB_SERVER_COMMAND: "web_server",
     ReasonCode.LATERAL_MOVEMENT: "lateral_movement",
     ReasonCode.CODE_INJECTION: "code_injection",
+    ReasonCode.ADMIN_RIGHTS_WITHOUT_APPROVAL: "privilege_escalation",
 }
 _SEVERITY_RANK = {Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 

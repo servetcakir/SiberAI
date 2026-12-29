@@ -71,6 +71,12 @@ RULE_FAMILY_MAP: dict[str, str] = {
     "DET-CRED-006": "credential_access",
     "DET-INJECT-001": "code_injection",
     "DET-INJECT-002": "code_injection",
+    "DET-UAC-001": "privilege_escalation",
+    "DET-UAC-002": "privilege_escalation",
+    "DET-UAC-003": "privilege_escalation",
+    "DET-UAC-004": "privilege_escalation",
+    "DET-UAC-005": "privilege_escalation",
+    "DET-UAC-006": "privilege_escalation",
 }
 
 RULE_BEHAVIOR_FEATURE_MAP: dict[str, str] = {

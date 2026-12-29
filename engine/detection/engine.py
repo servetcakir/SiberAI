@@ -48,6 +48,14 @@ from engine.detection.rules.powershell import (
     detect_unpacked_code,
 )
 from engine.detection.rules.process_access import detect_code_injection, detect_lsass_memory_read
+from engine.detection.rules.uac import (
+    detect_elevated_program_command,
+    detect_extract_to_windows,
+    detect_fake_windows_folder,
+    detect_moved_windows_folder,
+    detect_redirected_command,
+    detect_uac_turned_off,
+)
 from engine.detection.rules.web_server import detect_web_server_command
 from engine.models.detection import Detection
 from engine.models.event import (
@@ -90,17 +98,28 @@ RULES: tuple[Rule, ...] = (
     detect_service_command,
     detect_remote_system_task,
     detect_web_server_command,
+    detect_fake_windows_folder,
+    detect_elevated_program_command,
+    detect_extract_to_windows,
 )
 
 # Rules for what a program did after it started, by event category.
 ACTIVITY_RULES: dict[str, tuple[Rule, ...]] = {
-    FILE_CREATION: (detect_office_program_file, detect_startup_folder_file, detect_remotely_copied_program),
+    FILE_CREATION: (
+        detect_office_program_file,
+        detect_startup_folder_file,
+        detect_remotely_copied_program,
+        detect_fake_windows_folder,
+    ),
     REGISTRY_CHANGE: (
         detect_run_value,
         detect_defender_registry_switch,
         detect_logging_registry_change,
         detect_logon_script_value,
         detect_service_script_value,
+        detect_uac_turned_off,
+        detect_redirected_command,
+        detect_moved_windows_folder,
     ),
     DNS_QUERY: (detect_script_tool_lookup,),
     REMOTE_THREAD: (detect_code_injection,),

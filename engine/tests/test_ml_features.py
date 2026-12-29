@@ -128,6 +128,7 @@ class MlFeatureTests(unittest.TestCase):
             "DET-PS-003", "DET-DEFENSE-002", "DET-DEFENSE-003", "DET-IMPACT-001", "DET-FILE-001", "DET-DNS-001",
             "DET-TOOL-001", "DET-WEB-001", "DET-LATERAL-001", "DET-FILE-004",
             "DET-INJECT-001", "DET-INJECT-002",
+            "DET-UAC-001", "DET-UAC-002", "DET-UAC-003", "DET-UAC-004", "DET-UAC-005", "DET-UAC-006",
         })  # Schema v1 has no flag for these yet.
         for rule_id, feature_name in expected.items():
             with self.subTest(rule_id=rule_id):

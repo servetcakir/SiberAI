@@ -27,7 +27,7 @@ class DetectionRuleTests(unittest.TestCase):
         return [item.rule_id for item in detect(self.make_event(**overrides))]
 
     def test_registry_contains_expected_rules(self) -> None:
-        self.assertEqual(len(RULES), 27)
+        self.assertEqual(len(RULES), 30)
         samples = [
             ("DET-PS-001", {"process": "powershell.exe", "command_line": "powershell -enc AAAA"}),
             ("DET-PS-002", {"process": "powershell.exe", "command_line": "powershell -ep bypass -w hidden"}),
@@ -46,7 +46,8 @@ class DetectionRuleTests(unittest.TestCase):
             ("DET-IMPACT-001", {"process": "vssadmin.exe", "command_line": "vssadmin delete shadows /all"}),
         ]
         activity = {"DET-FILE-001", "DET-FILE-002", "DET-REG-001", "DET-REG-002", "DET-REG-003", "DET-DNS-001",
-                    "DET-CRED-005", "DET-CRED-006", "DET-INJECT-001", "DET-INJECT-002"}
+                    "DET-CRED-005", "DET-CRED-006", "DET-INJECT-001", "DET-INJECT-002",
+                    *(f"DET-UAC-00{number}" for number in range(1, 7))}
         self.assertEqual({rule for rule, _ in samples} | activity | set(TECHNIQUE_CASES), set(RULE_FAMILY_MAP))
         self.assertEqual({rule for rule, _ in samples} | activity | set(TECHNIQUE_CASES), set(_RULE_REASONS))
         for expected, event in samples:

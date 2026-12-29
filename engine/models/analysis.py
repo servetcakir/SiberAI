@@ -30,6 +30,7 @@ class ReasonCode(str, Enum):
     WEB_SERVER_COMMAND = "web_server_command"
     LATERAL_MOVEMENT = "lateral_movement"
     CODE_INJECTION = "code_injection"
+    ADMIN_RIGHTS_WITHOUT_APPROVAL = "admin_rights_without_approval"
     CORRELATED_NETWORK_ACTIVITY = "correlated_network_activity"
     MULTIPLE_HIGH_CONFIDENCE_DETECTIONS = "multiple_high_confidence_detections"
     CRITICAL_DETECTION_PRESENT = "critical_detection_present"

@@ -22,12 +22,21 @@ def registry(key, value, process="svchost.exe"):
     return {"category": REGISTRY_CHANGE, "process": process, "registry_key": key, "registry_value": value}
 
 
+def windows_program(path, parent, command_line="", parent_command=""):
+    """A started program with its full path, which only the original event data holds."""
+
+    return run(path.rpartition("\\")[2], command_line, parent_process=parent, raw={"Image": path, "ParentCommandLine": parent_command})
+
+
 def encoded(text):
     return base64.b64encode(text.encode("utf-16-le")).decode()
 
 
 ON, OFF, DISABLED = "DWORD (0x00000001)", "DWORD (0x00000000)", "DWORD (0x00000004)"
 SERVICES = r"HKLM\System\CurrentControlSet\Services"
+USER, USER_CLASSES = r"HKU\S-1-5-21-1-2-3-1001", r"HKU\S-1-5-21-1-2-3-1001_Classes"
+UAC_POLICY = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+SYSTEM = "C:\\Windows\\System32\\"
 UNPACK = "$s=[Convert]::FromBase64String('AAAA');(New-Object IO.Compression.DeflateStream($s,0))"
 
 # rule: (attack examples, harmless examples)
@@ -179,6 +188,57 @@ CASES = {
          registry(rf"{SERVICES}\App\ImagePath", r"C:\cmdtools\service.exe", "services.exe"),
          registry(rf"{SERVICES}\App\Description", "powershell helper", "services.exe")],
     ),
+    "DET-UAC-001": (
+        [registry(rf"{UAC_POLICY}\EnableLUA", OFF, "reg.exe")],
+        [registry(rf"{UAC_POLICY}\EnableLUA", ON), registry(rf"{UAC_POLICY}\PromptOnSecureDesktop", OFF)],
+    ),
+    "DET-UAC-002": (
+        [registry(rf"{USER_CLASSES}\mscfile\shell\open\command\(Default)", r"C:\t\a.exe", "a.exe"),
+         registry(rf"{USER}\Software\Classes\ms-settings\shell\open\command\DelegateExecute", "(Empty)", "reg.exe"),
+         registry(rf"{USER_CLASSES}\ms-settings\CurVer\(Default)", ".abc", "powershell.exe"),
+         registry(rf"{USER_CLASSES}\exefile\shell\runas\command\IsolatedCommand", "notepad.exe", "powershell.exe"),
+         registry(rf"{USER_CLASSES}\Folder\shell\open\command\(Default)", rf"{SYSTEM}cmd.exe", "reg.exe"),
+         registry(rf"{USER_CLASSES}\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\Shell\open\command\(Default)", "cmd.exe /c a", "reg.exe"),
+         registry(rf"{USER}\Software\Microsoft\Windows\CurrentVersion\App Paths\control.exe\(Default)", r"C:\t\a.exe", "a.exe")],
+        [registry(rf"{USER_CLASSES}\exefile\shell\open\command\(Default)", '"%1" %*', "repair.exe"),
+         registry(rf"{USER_CLASSES}\Folder\shell\open\command\(Default)", r'"C:\Program Files\Files\files.exe" "%1"', "files.exe"),
+         registry(rf"{USER_CLASSES}\AppXabc123\Shell\open\command\DelegateExecute", "{4ED3A719-CEA8-4BD9-910D-E252F997AFC2}"),
+         registry(rf"{USER_CLASSES}\Directory\shell\prompt\command\(Default)", 'cmd.exe /k cd "%1"', "regedit.exe"),
+         registry(rf"{USER_CLASSES}\myapp\shell\open\command\(Default)", r'"C:\app\app.exe" "%1"', "app.exe"),
+         registry(r"HKLM\SOFTWARE\Classes\mscfile\shell\open\command\(Default)", r"%SystemRoot%\system32\mmc.exe", "TiWorker.exe"),
+         registry(rf"{USER}\Software\Microsoft\Windows\CurrentVersion\App Paths\code.exe\(Default)", r"C:\app\code.exe")],
+    ),
+    "DET-UAC-003": (
+        [registry(rf"{USER}\Environment\windir", r"cmd.exe /k", "powershell.exe"),
+         registry(rf"{USER}\Volatile Environment\SYSTEMROOT", r"C:\Users\a\Temp", "python.exe")],
+        [registry(rf"{USER}\Environment\Path", r"C:\Users\a\bin"),
+         registry(rf"{USER}\Environment\windir_backup", "a"),
+         registry(r"HKLM\System\CurrentControlSet\Control\Session Manager\Environment\windir", r"%SystemRoot%", "setup.exe")],
+    ),
+    "DET-UAC-004": (
+        [file("a.exe", r"C:\Windows \System32\winmm.dll"), file("a.exe", r"\\?\C:\Windows \System32\a.exe"),
+         windows_program(r"C:\Windows \System32\winSAT.exe", "a.exe")],
+        [file("a.exe", r"C:\Windows\System32\a.dll"), file("a.exe", r"C:\Windows Kits\10\a.dll"),
+         file("a.exe", r"C:\backup\Windows \a.dll"), windows_program(SYSTEM + "winsat.exe", "svchost.exe")],
+    ),
+    "DET-UAC-005": (
+        [windows_program(SYSTEM + "cmd.exe", "fodhelper.exe"),
+         windows_program(r"C:\t\renamed.exe", "eventvwr.exe") | {"original_file_name": "PowerShell.EXE"},
+         windows_program(r"C:\t\a.exe", "dllhost.exe", parent_command=r"DllHost.exe /Processid:{3E5FC7F9-9A51-4367-9063-A120244FBEC7}")],
+        [windows_program(SYSTEM + "mmc.exe", "eventvwr.exe"), windows_program(SYSTEM + "control.exe", "sdclt.exe"),
+         windows_program(SYSTEM + "cmd.exe", "Taskmgr.exe"), windows_program(SYSTEM + "cmd.exe", "msconfig.exe"),
+         windows_program(SYSTEM + "cmd.exe", "dllhost.exe", parent_command="DllHost.exe /Processid:{AAAAAAAA-0000-0000-0000-000000000000}"),
+         windows_program(SYSTEM + "WerFault.exe", "dllhost.exe", parent_command=r"DllHost.exe /Processid:{3E5FC7F9-9A51-4367-9063-A120244FBEC7}"),
+         windows_program(r"C:\app\app.exe", "WerFault.exe"), windows_program(SYSTEM + "cmd.exe", "explorer.exe")],
+    ),
+    "DET-UAC-006": (
+        [run("wusa.exe", r'"C:\Windows\System32\wusa.exe" C:\t\a.cab /extract:C:\Windows\System32 /quiet'),
+         run("wusa.exe", r"wusa a.cab /extract:%windir%\ehome")],
+        [run("wusa.exe", r"wusa C:\Windows\Temp\kb.msu /quiet /norestart"),
+         run("wusa.exe", r"wusa kb.msu /extract:C:\WindowsUpdates\kb"),
+         run("wusa.exe", r"wusa C:\Windows\Temp\kb.msu /extract:D:\kb"),
+         run("expand.exe", r"expand a.cab /extract:C:\Windows")],
+    ),
 }
 
 
@@ -209,14 +269,16 @@ class AttackTechniqueRuleTests(unittest.TestCase):
 
     def test_long_input_stays_fast(self) -> None:
         programs = ("powershell.exe", "schtasks.exe", "sc.exe", "wevtutil.exe", "reg.exe", "wuauclt.exe",
-                    "Register-CimProvider.exe", "InstallUtil.exe", "cmd.exe", "esentutl.exe", "auditpol.exe")
+                    "Register-CimProvider.exe", "InstallUtil.exe", "cmd.exe", "esentutl.exe", "auditpol.exe", "wusa.exe")
         parts = ("/create powershell ", "sl Security /lfn:a", "binpath= ", "/ru system ", "save hklm\\", "-path c:\\",
-                 "copy /config/sam ", "asktgt ", " -e ", "frombase64string ", "/updatedeploymentprovider ", " " * 20, "\\")
+                 "copy /config/sam ", "asktgt ", " -e ", "frombase64string ", "/updatedeploymentprovider ", "/extract:c:\\", " " * 20, "\\")
         started = time.perf_counter()
         for program in programs:
             for part in parts:
                 found(run(program, (part * 32000)[:32000]))
         found(file("System", "C:\\windows\\" + "a.exe\\" * 5000))
+        found(file("System", "C:\\windows" + " " * 32000))
+        found(registry("HKU\\" + "a_classes" * 4000, "x"))
         self.assertLess(time.perf_counter() - started, 10)
 
 

@@ -13,7 +13,7 @@ The engine is written in Python. A FastAPI service exposes its results, and a Ne
 ```
 Sysmon event log
   → normalize      7 kinds of Sysmon events become one event format
-  → detect         42 rules run against the events they apply to
+  → detect         48 rules run against the events they apply to
   → correlate      a process, its parents and its children join one incident, within 15 minutes
   → analyze        a deterministic decision engine gives a verdict, reasons and next steps
   → store          SQLite
@@ -118,6 +118,12 @@ The engine runs in the browser with [Pyodide](https://pyodide.org), so the file 
 | `DET-INJECT-002` | Code injected into another program | High | T1055, T1055.001 |
 | `DET-CRED-005` | Program can read LSASS memory | Medium | T1003.001 |
 | `DET-CRED-006` | LSASS memory read in a suspicious way | Critical | T1003.001 |
+| `DET-UAC-001` | Administrator prompt turned off | High | T1548.002 |
+| `DET-UAC-002` | Windows command redirected for one user | High | T1548.002 |
+| `DET-UAC-003` | Windows folder redirected for one user | High | T1548.002 |
+| `DET-UAC-004` | Fake Windows folder used | High | T1548.002, T1036.005 |
+| `DET-UAC-005` | Windows program with administrator rights started something unusual | High | T1548.002 |
+| `DET-UAC-006` | Update tool used to write into the Windows folder | High | T1548.002 |
 
 The file, registry and DNS rules look at what a program did, so they also catch attacks that never show up in a command line.
 
@@ -138,7 +144,7 @@ The recordings were split before anything was measured. 17 rules were written fr
 
 The second row is the fair one. Even so, some attacks in it are close variants of attacks in the first group, so expect less on attacks that look different.
 
-The rules for injected code and LSASS memory came later, when both groups had already been seen. With them, 68 of the 121 recordings open an incident. That shows they work on these recordings, but it is not a fair test like the one above.
+The rules for injected code, LSASS memory and UAC bypass came later, when both groups had already been seen. With them, 69 of the 121 recordings open an incident. That shows they work on these recordings, but it is not a fair test like the one above.
 
 An incident here means the engine noticed the attack, not that it named the exact technique. The recordings are attacks, so they do not show how often the engine raises false alarms on an ordinary computer.
 
@@ -149,9 +155,11 @@ Most of what it still misses is one of these:
 
 ### EVTX-ATTACK-SAMPLES
 
-The finished 42 rules were then run once on [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) (commit `4ceed2f`), a different collection that no rule was written from. **29 of its 181 usable files opened an incident.** Another 19 matched a medium rule only.
+The first 42 rules were then run once on [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) (commit `4ceed2f`), a different collection that no rule was written from. **29 of its 181 usable files opened an incident.** Another 19 matched a medium rule only.
 
 This is a harder test. More than half of the files hold five events or fewer, cut out of a longer recording, so there is less to notice. It also shows a real gap: of the 36 files about getting administrator rights without the Windows prompt (UAC bypass), only 1 opened an incident.
+
+The six `DET-UAC` rules were written from those 36 files. With them, 26 of the 36 open an incident, and 55 of all 181. These numbers are not a fair test, because the rules were written from the same files. Most of the 10 still missed show only a DLL written to a temporary folder, or a command prompt started from Task Manager or the management console, which people also do.
 
 A file is usable when it has at least one event the engine reads. The other 96 hold different logs or other Sysmon events, and one file is a copy.
 
