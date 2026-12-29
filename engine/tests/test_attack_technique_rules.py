@@ -35,6 +35,8 @@ def encoded(text):
 ON, OFF, DISABLED = "DWORD (0x00000001)", "DWORD (0x00000000)", "DWORD (0x00000004)"
 SERVICES = r"HKLM\System\CurrentControlSet\Services"
 USER, USER_CLASSES = r"HKU\S-1-5-21-1-2-3-1001", r"HKU\S-1-5-21-1-2-3-1001_Classes"
+RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
+OLD_FILES = r"C:\Users\a\AppData\Local\Microsoft\OneDrive\21.220"
 UAC_POLICY = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
 SYSTEM = "C:\\Windows\\System32\\"
 UNPACK = "$s=[Convert]::FromBase64String('AAAA');(New-Object IO.Compression.DeflateStream($s,0))"
@@ -188,6 +190,26 @@ CASES = {
          registry(rf"{SERVICES}\App\ImagePath", r"C:\cmdtools\service.exe", "services.exe"),
          registry(rf"{SERVICES}\App\Description", "powershell helper", "services.exe")],
     ),
+    "DET-FILE-001": (
+        [file("WINWORD.EXE", r"C:\Users\a\AppData\Local\Temp\a.com"),
+         file("WINWORD.EXE", r"C:\Users\a\Desktop\Report.docx.lnk"),
+         file("WINWORD.EXE", r"C:\Users\a\AppData\Roaming\Microsoft\Office\Recent\a.exe"),
+         file("WINWORD.EXE", r"C:\Users\a\AppData\Roaming\Microsoft\Office\Recent\x\a.lnk"),
+         file("EXCEL.EXE", r"C:\Users\a\AppData\Local\Microsoft\Office\16.0\WebServiceCache\AllUsers\a.dll")],
+        [file("WINWORD.EXE", r"C:\Users\a\AppData\Roaming\Microsoft\Office\Recent\Report.docx.LNK"),
+         file("EXCEL.EXE", r"C:\Users\a\AppData\Local\Microsoft\Office\16.0\WebServiceCache\AllUsers\officeclient.microsoft.com"),
+         file("WINWORD.EXE", r"C:\Users\a\Documents\Report.docx")],
+    ),
+    "DET-REG-002": (
+        [registry(rf"{USER}\{RUN}\Updater", "powershell -w hidden", "a.exe"),
+         registry(rf"{USER}\{RUN}\Uninstall", rf'cmd.exe /q /c rmdir /s /q "{OLD_FILES}"', "a.exe"),
+         registry(rf"{USER}\{RUN}Once\a", rf'cmd.exe /q /c rmdir /s /q "{OLD_FILES}" & a.exe', "a.exe"),
+         registry(rf"{USER}\{RUN}Once\a", rf'cmd.exe /q /c start "{OLD_FILES}\a.exe"', "a.exe"),
+         registry(rf"{USER}\{RUN}Once\a", r'cmd.exe /q /c rmdir /s /q "C:\Users\a\Documents"', "a.exe")],
+        [registry(rf"{USER}\{RUN}Once\Uninstall 21.220", rf'C:\Windows\system32\cmd.exe /q /c rmdir /s /q "{OLD_FILES}"', "OneDriveSetup.exe"),
+         registry(rf"{USER}\{RUN}Once\Delete old", rf'C:\Windows\system32\cmd.exe /q /c del /q "{OLD_FILES}\Setup.exe"', "OneDriveSetup.exe"),
+         registry(rf"{USER}\{RUN}\App", r'"C:\app\app.exe" --startup', "app.exe")],
+    ),
     "DET-UAC-001": (
         [registry(rf"{UAC_POLICY}\EnableLUA", OFF, "reg.exe")],
         [registry(rf"{UAC_POLICY}\EnableLUA", ON), registry(rf"{UAC_POLICY}\PromptOnSecureDesktop", OFF)],
@@ -279,6 +301,7 @@ class AttackTechniqueRuleTests(unittest.TestCase):
         found(file("System", "C:\\windows\\" + "a.exe\\" * 5000))
         found(file("System", "C:\\windows" + " " * 32000))
         found(registry("HKU\\" + "a_classes" * 4000, "x"))
+        found(registry("HKU\\a\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\a", 'cmd /q /c del /q "c:\\users\\' + "a\\appdata\\local\\" * 1800))
         self.assertLess(time.perf_counter() - started, 10)
 
 

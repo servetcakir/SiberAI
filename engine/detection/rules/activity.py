@@ -13,6 +13,19 @@ _PROGRAM_FILE = re.compile(
 )
 _STARTUP_FOLDER = re.compile(r"\\start menu\\programs\\startup\\[^\\]+$", re.IGNORECASE)
 _RUN_KEY = re.compile(r"\\microsoft\\windows\\currentversion\\run(?:once)?\\[^\\]+$", re.IGNORECASE)
+# Office makes a shortcut for every opened document, and names some cache files after websites, such as "example.com".
+_OFFICE_OWN_FILE = re.compile(
+    r"\\appdata\\(?:roaming\\microsoft\\office\\recent\\[^\\]+\.lnk"
+    r"|local\\microsoft\\office\\[\d.]+\\webservicecache\\allusers\\[^\\]+\.com)$",
+    re.IGNORECASE,
+)
+# Installers such as OneDrive use RunOnce to delete their old files. The whole command must only delete.
+_RUN_ONCE_KEY = re.compile(r"\\runonce\\[^\\]+$", re.IGNORECASE)
+_DELETE_OLD_FILES = re.compile(
+    r'^"?(?:[a-z]:\\windows\\system32\\)?cmd(?:\.exe)?"? /q /c (?:rmdir /s /q|del /q)'
+    r' "[a-z]:\\users\\[^\\"&|<>^%]+\\appdata\\local\\[^"&|<>^%]+"$',
+    re.IGNORECASE,
+)
 _DEFENDER_SWITCH = re.compile(
     r"\\windows defender\\(?:.*\\)?"
     r"(?:disableantispyware|disableantivirus|disablerealtimemonitoring|disablebehaviormonitoring"
@@ -45,7 +58,8 @@ _LOCAL_SUFFIXES = (".local", ".lan", ".internal", ".arpa")
 
 
 def detect_office_program_file(event: SecurityEvent) -> Detection | None:
-    if process_name(event.process) not in OFFICE or not _PROGRAM_FILE.search(event.file_path or ""):
+    path = event.file_path or ""
+    if process_name(event.process) not in OFFICE or not _PROGRAM_FILE.search(path) or _OFFICE_OWN_FILE.search(path):
         return None
     return detection(
         event, "DET-FILE-001", "Office application created a program or script", Severity.HIGH, 80,
@@ -85,9 +99,11 @@ def detect_remotely_copied_program(event: SecurityEvent) -> Detection | None:
 def detect_run_value(event: SecurityEvent) -> Detection | None:
     """A Run key set by any program. The command-line rule only sees reg.exe and PowerShell."""
 
-    if not _RUN_KEY.search(event.registry_key or "") or not (event.registry_value or "").strip():
+    key, value = event.registry_key or "", (event.registry_value or "").strip()
+    if not _RUN_KEY.search(key) or not value:
         return None
-    if SCRIPT_TOOL.search(event.registry_value or ""):
+    only_deletes = _RUN_ONCE_KEY.search(key) is not None and _DELETE_OLD_FILES.search(value) is not None
+    if SCRIPT_TOOL.search(value) and not only_deletes:
         return detection(
             event, "DET-REG-002", "Run key set to start a script tool", Severity.HIGH, 84,
             "A registry Run value starts a script tool at every sign-in. Normal programs start themselves instead.",
