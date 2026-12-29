@@ -7,6 +7,8 @@ from engine.ingestion.sysmon_xml import EVENT_NAMESPACE, SUPPORTED_EVENT_IDS
 
 SYSMON_CHANNEL = "Microsoft-Windows-Sysmon/Operational"
 PROCESS_ACCESS_ID = "10"
+# The most events one query may return.
+MAX_EVENTS = 500
 # Process access is logged constantly, so ask Windows only for LSASS. The comparison is case-sensitive,
 # and Windows versions write this path differently.
 _LSASS_PATHS = tuple(
@@ -60,8 +62,8 @@ def supported_event_query(after_record_id: int | None = None) -> str:
 def _validate_collection(limit: int) -> None:
     if os.name != "nt":
         raise WindowsEventLogError("Windows Event Log collection is supported only on Windows")
-    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1 or limit > 100:
-        raise ValueError("limit must be an integer between 1 and 100")
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1 or limit > MAX_EVENTS:
+        raise ValueError(f"limit must be an integer between 1 and {MAX_EVENTS}")
 
 
 def _run_query(query: str, limit: int, *, newest_first: bool) -> list[str]:
@@ -105,6 +107,16 @@ def collect_recent_sysmon_events(limit: int = 10) -> list[str]:
     """Read recent supported Sysmon records from their shared channel."""
 
     return _run_query(supported_event_query(), limit, newest_first=True)
+
+
+def read_log_range() -> tuple[int, int] | None:
+    """The record numbers of the oldest and newest event in the log, of any kind. None for an empty log."""
+
+    ends = [_run_query("*", 1, newest_first=newest_first) for newest_first in (False, True)]
+    if not all(ends):
+        return None
+    oldest, newest = (int(ElementTree.fromstring(end[0]).findtext(f".//{{{EVENT_NAMESPACE}}}EventRecordID", "")) for end in ends)
+    return oldest, newest
 
 
 def collect_sysmon_process_events_after(

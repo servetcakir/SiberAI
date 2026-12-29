@@ -4,7 +4,7 @@ SiberAI reads Windows Sysmon events, checks them against detection rules, and gr
 
 The engine is written in Python. A FastAPI service exposes its results, and a Next.js app provides the website and the dashboard.
 
-**Status:** version 0.7, beta. See [what works today](#what-works-today).
+**Status:** version 0.8, beta. See [what works today](#what-works-today).
 
 [siberai.dev](https://siberai.dev)
 
@@ -243,27 +243,47 @@ Anthropic [normally deletes API data within 30 days](https://privacy.claude.com/
 | SQLite storage and REST API | Working |
 | Dashboard: Overview, Incidents, Security Events, incident summaries, marking incidents, reports | Working. Shows bundled demo data when no API address is set |
 | Analyze a file | Working. Runs the engine in the browser |
+| Running all the time: one start command, continuing after a stop, deleting old events | New in 0.8. Tested with recorded and simulated events, not yet over days on a real computer |
 | Explain with Claude | Working, on your own computer only. Off by default |
 | Machine learning | Feature extraction only. No model has been trained |
 
 ## Run it
 
-You need Python 3.10 or newer, and Node.js for the dashboard. Collecting live events also needs Windows with [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) installed. The tests, API and dashboard run on any system.
+You need Python 3.10 or newer, and Node.js 20.9 or newer for the dashboard. Collecting live events also needs Windows with [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) installed. The tests, API and dashboard run on any system.
 
-### Engine
+Install it once:
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 source .venv/bin/activate
 pip install -r requirements-dev.txt
+npm install
 ```
+
+### Everything together
 
 On Windows, in a terminal that can read the Sysmon log:
 
 ```bash
+python -m engine --start
+```
+
+This watches the computer and runs the API and the dashboard. Open `http://localhost:3000/app`. Ctrl+C stops all three. The first start after an update takes longer, because it prepares the dashboard.
+
+On any system, `python -m engine --start --demo` does the same with the simulated attack.
+
+**When it was closed.** SiberAI remembers the last event it read. The next start reads what Sysmon recorded in between. The very first start begins with new events only. Windows removes the oldest events when the Sysmon log is full, and SiberAI tells you when it missed some, or when the log was cleared.
+
+**Old events.** Once a day, SiberAI deletes events older than 30 days that matched no rule and belong to no incident. Incidents, detections and your decisions stay. Change the number with `--keep-days 90`, or keep everything with `--keep-days 0`. The database file does not get smaller, but it uses the free space again.
+
+The sections below run one part at a time.
+
+### Engine
+
+```bash
 python -m engine --count 20   # check the 20 most recent events, without saving them
-python -m engine --watch      # watch for new events and save the results
+python -m engine --watch      # watch for new events and save the results, without the dashboard
 python -m engine --recent     # list saved detections
 python -m engine --demo       # replay a simulated attack, on any system
 ```
@@ -298,7 +318,6 @@ The API has no authentication. Keep it on your own machine. It answers only requ
 With the API running:
 
 ```bash
-npm install
 cp .env.example .env.local
 npm run dev
 ```
@@ -311,7 +330,7 @@ Open `http://localhost:3000/app`. Without `.env.local`, the dashboard shows the 
 python -m unittest discover -s engine/tests -t .
 ```
 
-218 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis and demo. GitHub Actions runs them on Linux and Windows.
+243 tests cover the rules, normalization, correlation, analysis, storage, API, file analysis, demo, and continuing after a stop. GitHub Actions runs them on Linux and Windows, and also starts and stops everything together on Windows.
 
 `npm test` checks that the engine gives the same result in the browser's Python as in normal Python. It also tests the incident filters, the report, the summaries and the text for Claude.
 
@@ -328,6 +347,8 @@ engine/
   storage/       SQLite schema and queries
   api/           FastAPI service
   file_analysis.py analysis of one exported file
+  watch.py       reads new events, continues after a stop, deletes old events
+  start.py       runs the engine, the API and the dashboard together
   demo.py        the simulated attack
   ml/            feature extraction for future models
   tests/

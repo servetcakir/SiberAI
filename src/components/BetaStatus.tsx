@@ -2,6 +2,7 @@ import { SITE } from "@/lib/constants";
 
 const WORKS_TODAY = [
   "Reading Sysmon events, live on Windows or from a saved log",
+  "Starting everything with one command, and catching up on what happened while it was closed",
   "Detection, grouping and explained verdicts",
   "A plain summary of what happened in each incident",
   "Analyzing your own file in the browser",

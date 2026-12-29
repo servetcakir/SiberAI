@@ -25,6 +25,23 @@ jobs:
       - run: python -m unittest discover -s engine/tests -t .
       - run: python -m engine --demo
 
+  start:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm ci
+      - run: python -m unittest -v engine.tests.test_always_on.StartTests
+        env:
+          SIBERAI_TEST_START: "1"
+
   dashboard:
     runs-on: ubuntu-latest
     steps:

@@ -6,7 +6,6 @@ The events only describe commands. Nothing in this file runs them.
 import argparse
 import base64
 import json
-import os
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -170,17 +169,24 @@ def format_tree(tree: Iterable[ProcessNode]) -> str:
     return "\n".join(lines)
 
 
-def run_demo(database: Path | None) -> None:
-    """Create a demo database and print its incidents. Only the default demo file is ever replaced."""
+def create_demo_database(database: Path | None) -> tuple[Path, int]:
+    """Create a demo database. Only the default demo file is ever replaced."""
 
     if database is None:
         database = DEFAULT_DEMO_DATABASE
-        database.unlink(missing_ok=True)
+        for ending in ("", "-wal", "-shm"):
+            database.with_name(database.name + ending).unlink(missing_ok=True)
     elif database.exists():
         raise FileExistsError(f"{database} already exists. Choose a new file so real data is not mixed with demo data.")
-
     with SQLiteStorage(database) as storage:
-        count = load_demo(storage, datetime.now(timezone.utc) - timedelta(minutes=6))
+        return database, load_demo(storage, datetime.now(timezone.utc) - timedelta(minutes=6))
+
+
+def run_demo(database: Path | None) -> None:
+    """Create a demo database and print its incidents."""
+
+    database, count = create_demo_database(database)
+    with SQLiteStorage(database) as storage:
         print("SiberAI demo. The attack below is simulated. No command was run.")
         incidents = sorted(storage.recent_incidents(), key=lambda item: item.risk_score, reverse=True)
         print(f"{count} events, {len(incidents)} incidents\n")
@@ -194,9 +200,8 @@ def run_demo(database: Path | None) -> None:
             print(f"Verdict: {analysis.verdict.value.upper()} ({analysis.confidence:.2f})")
             print(f"Risk: {incident.risk_score}/100\n")
             print(format_tree(build_process_tree(detail.events, detail.detections)) + "\n")
-    print("To open it in the dashboard, start the API with this database:")
-    setting = f'$env:SIBERAI_DATABASE="{database}"; ' if os.name == "nt" else f"SIBERAI_DATABASE={database} "
-    print(f"  {setting}python -m uvicorn engine.api.app:app --port 8000")
+    print("To see it in the console on your own computer:")
+    print("  python -m engine --start --demo")
 
 
 def build_snapshot() -> dict[str, Any]:

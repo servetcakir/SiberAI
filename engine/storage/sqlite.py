@@ -122,6 +122,10 @@ class SQLiteStorage:
             self._connection = sqlite3.connect(self.database, check_same_thread=False)
             self._connection.row_factory = sqlite3.Row
             self._connection.execute("PRAGMA foreign_keys = ON")
+            if self.database != ":memory:":
+                # Lets the console read while the engine writes, and makes saving many events fast.
+                self._connection.execute("PRAGMA journal_mode = WAL")
+                self._connection.execute("PRAGMA synchronous = NORMAL")
             self.initialize()
         except sqlite3.Error as error:
             raise StorageError(f"Unable to initialize SQLite database: {error}") from error
@@ -218,6 +222,14 @@ class SQLiteStorage:
         );
         CREATE INDEX IF NOT EXISTS idx_incident_analyses_incident_id
             ON incident_analyses(incident_id);
+        CREATE INDEX IF NOT EXISTS idx_incident_events_event_id ON incident_events(event_id);
+        CREATE INDEX IF NOT EXISTS idx_incidents_primary_event_id ON incidents(primary_event_id);
+        CREATE TABLE IF NOT EXISTS watch_positions (
+            source TEXT PRIMARY KEY,
+            record_id INTEGER NOT NULL,
+            fingerprint TEXT,
+            updated_at TEXT NOT NULL
+        );
         """
         try:
             self._connection.executescript(schema)
@@ -315,6 +327,46 @@ class SQLiteStorage:
             values,
             "detection",
         )
+
+    def watch_position(self, source: str) -> tuple[int, str | None] | None:
+        """The last event read from a log, and what it looked like."""
+
+        rows = self._query("SELECT record_id, fingerprint FROM watch_positions WHERE source = ?", (source,))
+        return (rows[0]["record_id"], rows[0]["fingerprint"]) if rows else None
+
+    def save_watch_position(self, source: str, record_id: int, fingerprint: str | None) -> None:
+        self._insert(
+            "INSERT OR REPLACE INTO watch_positions (source, record_id, fingerprint, updated_at) VALUES (?, ?, ?, ?)",
+            (source, record_id, fingerprint, _utc_now_text()), "watch position",
+        )
+
+    def delete_old_events(self, before: datetime, limit: int) -> int:
+        """Delete up to `limit` events from before a time, and return how many.
+
+        Events that matched a rule or belong to an incident stay. So does the start of a program that was
+        still active later, because newer events are traced through it.
+        """
+
+        text = _utc_text(before)
+        try:
+            cursor = self._connection.execute(
+                """DELETE FROM events WHERE event_id IN (
+                    SELECT e.event_id FROM events e WHERE e.timestamp < ?
+                      AND NOT EXISTS (SELECT 1 FROM detections d WHERE d.event_id = e.event_id)
+                      AND NOT EXISTS (SELECT 1 FROM incident_events ie WHERE ie.event_id = e.event_id)
+                      AND NOT EXISTS (SELECT 1 FROM incidents i WHERE i.primary_event_id = e.event_id)
+                      AND NOT (e.category = 'process_creation' AND (
+                        EXISTS (SELECT 1 FROM events n WHERE n.process_guid = e.process_guid AND n.timestamp >= ?)
+                        OR EXISTS (SELECT 1 FROM events n WHERE n.parent_process_guid = e.process_guid AND n.timestamp >= ?)
+                      ))
+                    LIMIT ?)""",
+                (text, text, text, limit),
+            )
+            self._connection.commit()
+            return cursor.rowcount
+        except sqlite3.Error as error:
+            self._connection.rollback()
+            raise StorageError(f"Unable to delete old events: {error}") from error
 
     def summary(self) -> StorageSummary:
         totals = self._query(
