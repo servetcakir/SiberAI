@@ -146,7 +146,7 @@ The second row is the fair one. Even so, some attacks in it are close variants o
 
 The rules for injected code, LSASS memory and UAC bypass came later, when both groups had already been seen. With them, 69 of the 121 recordings open an incident. That shows they work on these recordings, but it is not a fair test like the one above.
 
-An incident here means the engine noticed the attack, not that it named the exact technique. The recordings are attacks, so they do not show how often the engine raises false alarms on an ordinary computer.
+An incident here means the engine noticed the attack, not that it named the exact technique. The recordings are attacks, so they do not show how often the engine raises false alarms. [Ordinary computers](#ordinary-computers) covers that.
 
 Most of what it still misses is one of these:
 
@@ -160,6 +160,20 @@ The first 42 rules were then run once on [EVTX-ATTACK-SAMPLES](https://github.co
 This is a harder test. More than half of the files hold five events or fewer, cut out of a longer recording, so there is less to notice. It also shows a real gap: of the 36 files about getting administrator rights without the Windows prompt (UAC bypass), only 1 opened an incident.
 
 The six `DET-UAC` rules were written from those 36 files. With them, 26 of the 36 open an incident, and 55 of all 181. These numbers are not a fair test, because the rules were written from the same files. Most of the 10 still missed show only a DLL written to a temporary folder, or a command prompt started from Task Manager or the management console, which people also do.
+
+### Ordinary computers
+
+False alarms were measured on two logs from [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) (v0.8.5). They were recorded on clean Windows computers while common programs were installed and used.
+
+| Log | Sysmon events read | Incidents | Medium detections |
+|---|---:|---:|---:|
+| Windows 10, before fixes | 334,391 | 2 | 65 |
+| Windows 10, after fixes | 334,391 | 0 | 66 |
+| Windows 11, kept aside | 659,357 | 0 | 114 |
+
+The Windows 10 log showed two mistakes. Word's own shortcuts and cache files looked like programs it had created, and OneDrive deleting its old version looked like a script set to run at sign-in. Both were fixed. The Windows 11 log was measured once, after the fixes. The attack recordings above gave the same results as before.
+
+These were test computers used for a day or two. An office computer with management software may raise more alarms.
 
 A file is usable when it has at least one event the engine reads. The other 96 hold different logs or other Sysmon events, and one file is a copy.
 
